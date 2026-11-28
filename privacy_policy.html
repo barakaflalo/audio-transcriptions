@@ -39,7 +39,7 @@ a{color:var(--gold);}
       <h2>מה נשלח החוצה — ומתי</h2>
       <p>האפליקציה שולחת מידע החוצה רק כשאתה בעצמך מפעיל תמלול או פעולת בינה:</p>
       <ul>
-        <li><b>תמלול קובץ</b> — קובץ האודיו/וידאו שבחרת נשלח ישירות לספק שבחרת (Gemini של גוגל, או OpenAI, או ה-Endpoint המותאם שלך). המפתח שלך נשמר על המכשיר ומשמש רק לשליחה ישירה לספק.</li>
+        <li><b>תמלול קובץ</b> — קובץ האודיו/וידאו שבחרת נשלח ישירות לספק שבחרת (Gemini של גוגל, Groq, OpenAI, או ה-Endpoint המותאם שלך). המפתח שלך נשמר על המכשיר בלבד — מוצפן (AES-GCM) כשהדפדפן תומך — ומשמש רק לשליחה ישירה לספק. ההצפנה מגינה על המפתח במנוחה, אבל לא מפני קוד שרץ בדף בזמן השימוש.</li>
         <li><b>הקלטה חיה</b> — שימוש בזיהוי הדיבור של הדפדפן שולח את האודיו לשירות הדיבור של יצרן הדפדפן (למשל גוגל ב-Chrome).</li>
         <li><b>שיפור / סיכום / תרגום</b> — טקסט התמלול נשלח לספק הבינה שבחרת.</li>
         <li><b>קישור ישיר למדיה</b> — הדפדפן מוריד את הקובץ ישירות מהכתובת שהזנת, ללא שרת של AppNest.</li>
@@ -71,7 +71,7 @@ a{color:var(--gold);}
       <h2>What is sent out — and when</h2>
       <p>The app sends data out only when you start a transcription or an AI action:</p>
       <ul>
-        <li><b>File transcription</b> — the audio/video file you pick is sent directly to the provider you chose (Google Gemini, OpenAI, or your custom endpoint). Your key stays on device and is used only to call that provider directly.</li>
+        <li><b>File transcription</b> — the audio/video file you pick is sent directly to the provider you chose (Google Gemini, Groq, OpenAI, or your custom endpoint). Your key stays on this device only — encrypted (AES-GCM) where the browser supports it — and is used only to call that provider directly. Encryption protects the key at rest, not against code running in the page while it is in use.</li>
         <li><b>Live recording</b> — using the browser's speech recognition sends audio to the browser vendor's speech service (e.g. Google in Chrome).</li>
         <li><b>Improve / summarize / translate</b> — the transcript text is sent to the AI provider you chose.</li>
         <li><b>Direct media URL</b> — your browser downloads the file directly from the address you entered, without an AppNest server.</li>

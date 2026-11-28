@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="TimlulAI — הקלטה, תמלול, עריכה וארגון באמצעות ספקי AI במצב BYOK.">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="TimlulAI">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src *; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: data:; connect-src *; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>תמלולAI · TimlulAI</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -161,19 +161,30 @@ body:has(.appnotice) .app{padding-top:88px}body:has(.appnotice) .back{top:78px}
 <div id="noticeRoot" role="status" aria-live="polite"></div>
 <div id="printRoot" hidden></div>
 
-<script>
+<script type="text/plain" id="appMain">
 /* ============================================================
    Kolmus (קולמוס) — AppNest transcription PWA
    Single-file. Data on-device only. BYOK Free/Pro.
    ============================================================ */
 
-/* ---------- storage shim (memory fallback) ---------- */
+/* ---------- storage: IndexedDB cache (hydrated by the loader), localStorage fallback (part ז׳) ---------- */
 const mem = {};
+const KV = window.__kv || {mode:'ls',cache:{}};
+const DRAFT_KEY='kolmus_draft', DRAFT_BAK='kolmus_draft_bak';
+const kvPending={}, kvBusy={};
+function kvFailed(k){ if(k!=='kolmus_diagnostics'){ try{ logDiagnostic('idb_write_failed',new Error(String(k))); }catch(e){} } try{ warnStorage(); }catch(e){} }
+function kvFlush(k){ const p=kvPending[k]; if(!p){ kvBusy[k]=false; return; } delete kvPending[k]; kvBusy[k]=true;
+  try{ const tx=KV.db.transaction('kv','readwrite'), st=tx.objectStore('kv'); if(p.v===undefined) st.delete(k); else st.put(p.v,k);
+    tx.oncomplete=()=>kvFlush(k); tx.onerror=tx.onabort=()=>{ kvBusy[k]=false; kvFailed(k); }; }
+  catch(e){ kvBusy[k]=false; kvFailed(k); } }
+function kvWrite(k,v){ kvPending[k]={v}; if(!kvBusy[k]) kvFlush(k); }
 const store = {
-  get(k){ try{ const v=localStorage.getItem(k); return v==null?(mem[k]??null):v; }catch(e){ return mem[k]??null; } },
-  set(k,v){ try{ localStorage.setItem(k,v); if(localStorage.getItem(k)!==v) throw new Error('verify failed'); delete mem[k]; return true; }
+  get(k){ if(KV.mode==='idb') return KV.cache[k]??null; try{ const v=localStorage.getItem(k); return v==null?(mem[k]??null):v; }catch(e){ return mem[k]??null; } },
+  set(k,v){ if(KV.mode==='idb'){ KV.cache[k]=v; kvWrite(k,v); if(k===DRAFT_KEY){ try{ localStorage.setItem(DRAFT_BAK,v); }catch(e){} } return true; }
+    try{ localStorage.setItem(k,v); if(localStorage.getItem(k)!==v) throw new Error('verify failed'); delete mem[k]; return true; }
     catch(e){ mem[k]=v; return false; } },
-  del(k){ delete mem[k]; try{ localStorage.removeItem(k); return localStorage.getItem(k)==null; }catch(e){ return false; } }
+  del(k){ if(KV.mode==='idb'){ delete KV.cache[k]; kvWrite(k,undefined); if(k===DRAFT_KEY){ try{ localStorage.setItem(DRAFT_BAK,''); }catch(e){} } return true; }
+    delete mem[k]; try{ localStorage.removeItem(k); return localStorage.getItem(k)==null; }catch(e){ return false; } }
 };
 const PFX='kolmus_';
 function load(k,def){ const v=store.get(PFX+k); if(v==null) return def; try{return JSON.parse(v);}catch(e){return def;} }
@@ -182,7 +193,7 @@ let diagnosticsLog=load('diagnostics',[]);if(!Array.isArray(diagnosticsLog))diag
 function diagnosticStatus(err){const m=String(err&&err.message||'').match(/\b([45]\d\d)\b/);return m?m[1]:'';}
 function logDiagnostic(event,err){
   const entry={at:Date.now(),event:String(event||'unknown').slice(0,80),errorName:String(err&&err.name||'').slice(0,50),status:diagnosticStatus(err),online:navigator.onLine!==false,screen:String(typeof screen==='undefined'?'boot':screen).slice(0,30)};
-  diagnosticsLog.push(entry);diagnosticsLog=diagnosticsLog.slice(-50);try{localStorage.setItem(PFX+'diagnostics',JSON.stringify(diagnosticsLog));}catch(e){}
+  diagnosticsLog.push(entry);diagnosticsLog=diagnosticsLog.slice(-50);try{store.set(PFX+'diagnostics',JSON.stringify(diagnosticsLog));}catch(e){}
 }
 
 /* ---------- palettes ---------- */
@@ -220,7 +231,7 @@ const LANG = {
     // providers
     ai_title:'מנוע ותמלול (בינה)', ai_sub:'האפליקציה עובדת חינם עם הקלטה חיה. לתמלול קבצים באיכות גבוהה — חבר מפתח.',
     prov_web:'מיקרופון חי (בדפדפן)', prov_gem:'Gemini (גוגל)', prov_oai:'OpenAI', prov_groq:'Groq (חינם · Whisper)',
-    prov_claude:'Claude (רק שיפור/סיכום)', prov_custom:'Endpoint מותאם', pressAgainExit:'לחץ שוב כדי לצאת', revive_models:'אפס דגמים שלא מנסים',
+    prov_claude:'Claude (רק שיפור/סיכום)', prov_custom:'Endpoint מותאם', pressAgainExit:'לחץ שוב כדי לצאת', health_keys:'הצפנת מפתחות API', keys_reenter:'לא ניתן היה לפענח את מפתחות ה-API השמורים — יש להזין אותם מחדש בהגדרות המנוע.', revive_models:'אפס דגמים שלא מנסים',
     key:'מפתח API', model:'מודל', baseurl:'כתובת בסיס', test:'בדוק חיבור', disconnect:'נתק',
     connected:'מחובר', notconn:'לא מחובר', testing:'בודק…', save_key:'שמור',
     howget:'איך משיגים מפתח:', freevid:'סרטון: מפתח Gemini חינמי',
@@ -292,7 +303,7 @@ const LANG = {
     ts_on:'Subtitles with timestamps', ts_hint:'Available on Gemini / OpenAI whisper-1',
     ai_title:'Transcription engine (AI)', ai_sub:'The app is free with live recording. For high-quality file transcription, connect a key.',
     prov_web:'Live microphone (in-browser)', prov_gem:'Gemini (Google)', prov_oai:'OpenAI', prov_groq:'Groq (free · Whisper)',
-    prov_claude:'Claude (improve/summarize only)', prov_custom:'Custom endpoint', pressAgainExit:'Press back again to exit', revive_models:'Reset skipped models',
+    prov_claude:'Claude (improve/summarize only)', prov_custom:'Custom endpoint', pressAgainExit:'Press back again to exit', health_keys:'API key encryption', keys_reenter:'Saved API keys could not be decrypted — please enter them again in engine settings.', revive_models:'Reset skipped models',
     key:'API key', model:'Model', baseurl:'Base URL', test:'Test connection', disconnect:'Disconnect',
     connected:'Connected', notconn:'Not connected', testing:'Testing…', save_key:'Save',
     howget:'How to get a key:', freevid:'Video: free Gemini key',
@@ -354,6 +365,32 @@ const LANG = {
 const RTL = ['he','ar'];
 function T(k){ const l=S.lang||'he'; return (LANG[l]&&LANG[l][k]) || LANG.en[k] || k; }
 
+/* ---------- API keys encrypted at rest: AES-GCM 256, non-extractable CryptoKey in IndexedDB (parts ז׳/מ״ב) ----------
+   Honest scope: protects the keys at rest; it cannot protect them from code running in this page while in use. */
+const canEncrypt = KV.mode==='idb' && !!KV.db && !!(window.crypto&&crypto.subtle) && window.isSecureContext!==false;
+let secretBusy=false, secretPending=null;
+function keysEncrypted(){ return canEncrypt && !KV.secretsFailed; }
+function settingsForStorage(src){ if(!canEncrypt||KV.secretsFailed||KV.needStrip||!src||!src.ai) return src; const c=Object.assign({},src); c.ai=Object.assign({},src.ai,{keys:{}}); return c; }
+function idbSecretPut(name,val){ return new Promise((res,rej)=>{ try{ const tx=KV.db.transaction('secrets','readwrite'),st=tx.objectStore('secrets'); if(val===undefined) st.delete(name); else st.put(val,name); tx.oncomplete=()=>res(); tx.onerror=tx.onabort=()=>rej(tx.error||new Error('secret write')); }catch(e){ rej(e); } }); }
+async function secretCryptoKey(){ if(KV.cryptoKey) return KV.cryptoKey; const k=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']); await idbSecretPut('cryptoKey',k); KV.cryptoKey=k; return k; }
+function saveSecretKeys(keys){ if(!canEncrypt||KV.secretsFailed) return; secretPending={...(keys||{})}; if(!secretBusy) flushSecrets(); }
+async function flushSecrets(){
+  if(!secretPending){ secretBusy=false; return; }
+  const keys=secretPending; secretPending=null; secretBusy=true;
+  try{
+    const clean={}; for(const [k,v] of Object.entries(keys)) if(v) clean[k]=String(v);
+    if(!Object.keys(clean).length) await idbSecretPut('apiKeys',undefined);
+    else{ const ck=await secretCryptoKey(); const iv=crypto.getRandomValues(new Uint8Array(12));
+      const data=await crypto.subtle.encrypt({name:'AES-GCM',iv},ck,new TextEncoder().encode(JSON.stringify(clean)));
+      await idbSecretPut('apiKeys',{iv,data,v:1}); }
+    if(KV.needStrip){ KV.needStrip=false; save('settings',settingsForStorage(S)); }   // plaintext copy removed only after the encrypted write succeeded
+  }catch(e){
+    KV.secretsFailed=true; KV.needStrip=false; try{ save('settings',S); }catch(x){}  // never lose the keys: keep them in settings instead
+    try{ logDiagnostic('secret_write_failed',e); }catch(x){}
+  }
+  flushSecrets();
+}
+
 /* ---------- app state ---------- */
 let S = load('settings', {
   username:'', lang:'he', palette:'goldblack', theme:'dark',
@@ -370,8 +407,13 @@ if(typeof S.wantSpeakers!=='boolean')S.wantSpeakers=false;
 if(!['small','normal','large'].includes(S.readerSize))S.readerSize='normal';
 if(!['compact','comfortable','spacious'].includes(S.readerSpacing))S.readerSpacing='comfortable';
 if(typeof S.highContrast!=='boolean')S.highContrast=false;if(typeof S.reduceMotion!=='boolean')S.reduceMotion=false;
+// API keys: bring back the decrypted keys; move any legacy plaintext keys into encrypted storage once
+if(!S.ai.keys||typeof S.ai.keys!=='object') S.ai.keys={};
+const legacyPlainKeys=Object.values(S.ai.keys).some(Boolean);
+if(KV.secrets&&typeof KV.secrets==='object') S.ai.keys=Object.assign({},S.ai.keys,KV.secrets);
+if(canEncrypt&&legacyPlainKeys){ KV.needStrip=true; saveSecretKeys(S.ai.keys); }
 // migrate deprecated Gemini model ids (gemini-1.x / 2.x are being shut down)
-if(S.ai.models && /gemini-(1|2)[.\-]/.test(S.ai.models.gem||'')){ delete S.ai.models.gem; save('settings',S); }
+if(S.ai.models && /gemini-(1|2)[.\-]/.test(S.ai.models.gem||'')){ delete S.ai.models.gem; save('settings',settingsForStorage(S)); }
 let transcripts = load('transcripts', []);
 let trashItems=load('trash',[]);if(!Array.isArray(trashItems))trashItems=[];
 let revisions=load('revisions',{});if(!revisions||typeof revisions!=='object'||Array.isArray(revisions))revisions={};
@@ -394,7 +436,7 @@ async function checkStoragePressure(){
   lastStorageCheck=Date.now();
   try{ const e=await navigator.storage.estimate(); if(e.quota&&e.usage/e.quota>.85){storagePressureWarned=true;toast(T('storage_low'));} }catch(err){}
 }
-function persist(){ const ok=save('settings',S); if(!ok) warnStorage(); else checkStoragePressure(); return ok; }
+function persist(){ const ok=save('settings',settingsForStorage(S)); if(ok) saveSecretKeys(S.ai&&S.ai.keys); if(!ok) warnStorage(); else checkStoragePressure(); return ok; }
 function persistTr(){ const ok=save('transcripts',transcripts); if(!ok) warnStorage(); else checkStoragePressure(); return ok; }
 function persistTrash(){const ok=save('trash',trashItems);if(!ok)warnStorage();else checkStoragePressure();return ok;}
 function persistRevisions(){const ok=save('revisions',revisions);if(!ok)warnStorage();else checkStoragePressure();return ok;}
@@ -476,10 +518,12 @@ function render(){
   else if(screen==='guide') html=viewGuide();
   app.innerHTML=`<div class="screen"><div id="offlineNotice"></div>${html}</div>`;
   applyTheme();
-  if(screen==='new') wireNew();
-  if(screen==='mine') wireMine();
-  if(screen==='ai') wireAI();
-  if(screen==='settings') wireSettings();
+  try{
+    if(screen==='new') wireNew();
+    if(screen==='mine') wireMine();
+    if(screen==='ai') wireAI();
+    if(screen==='settings') wireSettings();
+  }catch(e){ logDiagnostic('render_wire_failed',e); }
   refreshOfflineNotice();
   syncHistory();
 }
@@ -565,7 +609,7 @@ function safeBaseUrl(value){
   try{ const u=new URL(String(value||'').trim()); if(!['http:','https:'].includes(u.protocol)) throw new Error('protocol');
     return u.href.replace(/\/$/,''); }catch(e){ throw new Error(T('bad_base')); }
 }
-function providerName(id){ return ({gem:'Google Gemini',oai:'OpenAI',claude:'Anthropic Claude',custom:T('prov_custom')})[id]||id; }
+function providerName(id){ return ({gem:'Google Gemini',oai:'OpenAI',groq:'Groq',claude:'Anthropic Claude',custom:T('prov_custom')})[id]||id; }
 function ensureProviderConsent(id,kind,resume){
   S.ai.consent=S.ai.consent||{}; if(S.ai.consent[id]) return true;
   const sent=kind==='audio'?T('audio_sent'):T('text_sent');
@@ -954,8 +998,8 @@ function fileToBase64(file){ return new Promise((res,rej)=>{ const r=new FileRea
 /* Gemini model resilience (part ע״ט): default + fallback + flash-latest safety net,
    shared dead/cooldown lists across AppNest apps, honest error classification. */
 const GEM_SAFETY='gemini-flash-latest';
-const GEM_DEFAULT='gemini-flash-latest';
-const GEM_FALLBACKS=['gemini-flash-latest','gemini-2.5-flash','gemini-2.0-flash'];
+const GEM_DEFAULT='gemini-3.8-flash';
+const GEM_FALLBACKS=['gemini-3.8-flash','gemini-flash-latest'];
 function gemState(k){try{return JSON.parse(localStorage.getItem(k)||'null')||{};}catch(e){return {};}}
 function gemSave(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
 function gemMarkDead(m){const d=gemState('appnest_gemini_dead');d[m]=1;gemSave('appnest_gemini_dead',d);}
@@ -1304,6 +1348,7 @@ function wireMineActions(){
 }
 function renderMineList(){ const root=document.getElementById('mineList'); if(root){root.innerHTML=mineListHtml();wireMineActions();} }
 function wireMine(){
+  if(!document.getElementById('showActive')) return;   // empty library: only the empty-state card is shown
   document.getElementById('showActive').onclick=()=>{mineState.mode='active';render();};document.getElementById('showTrash').onclick=()=>{mineState.mode='trash';mineState.select=false;mineState.selected.clear();render();};
   const empty=document.getElementById('emptyTrash');if(empty)empty.onclick=()=>confirmBox(T('empty_trash_q'),()=>{trashItems.forEach(t=>delete revisions[t.id]);trashItems=[];persistTrash();persistRevisions();render();},T('delete_forever'));
   const q=document.getElementById('mineSearch'); if(!q){wireMineActions();return;}
@@ -1484,14 +1529,15 @@ function wireSettings(){
   document.getElementById('btnDelAll').onclick=()=>confirmBox(T('delall_q')+(transcripts.some(t=>t.deviceFile)?' '+T('deleteall_external'):''),()=>{
     confirmBox(T('delall_q2'),()=>{ transcripts=[];trashItems=[];revisions={};batchQueue=[]; persistTr();persistTrash();persistRevisions();persistBatchQueue();
       S={username:'',lang:S.lang,palette:'goldblack',theme:'dark',ai:{provider:'web',keys:{},models:{},base:'',connected:{}},wantTs:false,wantSpeakers:false,micEnabled:true,deviceSaveAuto:false,deviceSaveAudio:false,readerSize:'normal',readerSpacing:'comfortable',highContrast:false,reduceMotion:false};
-      persist(); removeFolderHandle(); deviceFolderHandle=null; deviceFolderPermission='none'; go('home'); }, T('deleteall')); }, T('deleteall'));
+      persist(); clearCurrent(); removeFolderHandle(); deviceFolderHandle=null; deviceFolderPermission='none'; go('home'); }, T('deleteall')); }, T('deleteall'));
   refreshDeviceCenter();
 }
 async function diagnosticStorageEstimate(){try{return await navigator.storage?.estimate?.()||{};}catch(e){return {};}}
 async function runHealthCheck(){
-  const rows=[];let storageOk=false;try{const k=PFX+'health-test';localStorage.setItem(k,'1');storageOk=localStorage.getItem(k)==='1';localStorage.removeItem(k);}catch(e){}
+  const rows=[];const storageOk=await kvHealthTest();
   const est=await diagnosticStorageEstimate();
-  rows.push([T('health_storage'),storageOk,Number.isFinite(est.usage)?`${formatBytes(est.usage)} / ${formatBytes(est.quota)}`:'']);
+  rows.push([T('health_storage'),storageOk,(KV.mode==='idb'?'IndexedDB':'localStorage')+(Number.isFinite(est.usage)?` · ${formatBytes(est.usage)} / ${formatBytes(est.quota)}`:'')]);
+  rows.push([T('health_keys'),keysEncrypted(),keysEncrypted()?'AES-GCM 256':'']);
   rows.push([T('health_network'),navigator.onLine!==false,navigator.onLine===false?T('offline_banner'):'']);
   rows.push([T('health_microphone'),!!(navigator.mediaDevices?.getUserMedia&&window.MediaRecorder),'']);
   rows.push([T('health_worker'),!!(navigator.serviceWorker&&navigator.serviceWorker.controller),'']);
@@ -1501,12 +1547,12 @@ async function runHealthCheck(){
 }
 async function exportDiagnostics(){
   const est=await diagnosticStorageEstimate(),provider=S.ai.provider||'web',configured=provider==='web'||provider==='custom'?!!S.ai.base:!!S.ai.keys?.[provider];
-  const report={app:'TimlulAI',version:'1.0.40',generatedAt:new Date().toISOString(),online:navigator.onLine!==false,platform:{userAgent:navigator.userAgent,language:navigator.language,standalone:matchMedia('(display-mode: standalone)').matches||navigator.standalone===true},capabilities:{mediaRecorder:!!window.MediaRecorder,webSpeech:!!(window.SpeechRecognition||window.webkitSpeechRecognition),fileSystemAccess:'showDirectoryPicker' in window,serviceWorker:'serviceWorker' in navigator,wakeLock:'wakeLock' in navigator},configuration:{provider,providerConfigured:configured,timestamps:!!S.wantTs,speakerSeparation:!!S.wantSpeakers,highContrast:!!S.highContrast,reduceMotion:!!S.reduceMotion,deviceFolderLinked:!!deviceFolderHandle,autoDeviceSave:!!S.deviceSaveAuto,saveAudioCopy:!!S.deviceSaveAudio},data:{transcriptCount:transcripts.length,trashCount:trashItems.length,queueCount:batchQueue.length,revisionCount:Object.values(revisions).reduce((n,x)=>n+(Array.isArray(x)?x.length:0),0),storageUsage:Number.isFinite(est.usage)?est.usage:null,storageQuota:Number.isFinite(est.quota)?est.quota:null},diagnostics:diagnosticsLog};
+  const report={app:'TimlulAI',version:'1.0.41',generatedAt:new Date().toISOString(),online:navigator.onLine!==false,platform:{userAgent:navigator.userAgent,language:navigator.language,standalone:matchMedia('(display-mode: standalone)').matches||navigator.standalone===true},capabilities:{mediaRecorder:!!window.MediaRecorder,webSpeech:!!(window.SpeechRecognition||window.webkitSpeechRecognition),fileSystemAccess:'showDirectoryPicker' in window,serviceWorker:'serviceWorker' in navigator,wakeLock:'wakeLock' in navigator},configuration:{provider,providerConfigured:configured,timestamps:!!S.wantTs,speakerSeparation:!!S.wantSpeakers,highContrast:!!S.highContrast,reduceMotion:!!S.reduceMotion,deviceFolderLinked:!!deviceFolderHandle,autoDeviceSave:!!S.deviceSaveAuto,saveAudioCopy:!!S.deviceSaveAudio,storageEngine:KV.mode,keysEncrypted:keysEncrypted()},data:{transcriptCount:transcripts.length,trashCount:trashItems.length,queueCount:batchQueue.length,revisionCount:Object.values(revisions).reduce((n,x)=>n+(Array.isArray(x)?x.length:0),0),storageUsage:Number.isFinite(est.usage)?est.usage:null,storageQuota:Number.isFinite(est.quota)?est.quota:null},diagnostics:diagnosticsLog};
   download(`timlulai-support-${new Date().toISOString().replace(/[:.]/g,'-')}.json`,JSON.stringify(report,null,2),'application/json');
 }
 function clearDiagnostics(){diagnosticsLog=[];store.del(PFX+'diagnostics');const e=document.getElementById('healthResult');if(e)e.innerHTML='';toast(T('diagnostics_cleared'));}
 let microphonePermissionStatus=null;
-let deferredInstallPrompt=null,pendingServiceWorker=null,reloadingForUpdate=false;
+let deferredInstallPrompt=window.__bip||null,pendingServiceWorker=null,reloadingForUpdate=false;
 function refreshAppNotice(){
   const root=document.getElementById('noticeRoot');if(!root)return;
   if(pendingServiceWorker){root.innerHTML=`<div class="appnotice"><span>🔄 ${T('update_ready')}</span><button class="btn sm gold" id="applyUpdate">${T('update_now')}</button></div>`;
@@ -1521,7 +1567,13 @@ async function installPwa(){
 function setStatus(id,text,kind){ const e=document.getElementById(id); if(e){e.textContent=(kind==='ok'?'🟢 ':kind==='bad'?'🔴 ':kind==='warn'?'🟡 ':'⚪ ')+text;} }
 function formatBytes(n){ if(!Number.isFinite(n)) return '—'; const u=['B','KB','MB','GB']; let i=0; while(n>=1024&&i<u.length-1){n/=1024;i++;} return `${n.toFixed(i?1:0)} ${u[i]}`; }
 function appDataSize(){
-  try{ let n=0; for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(PFX))n+=new Blob([k+(localStorage.getItem(k)||'')]).size;} return n; }catch(e){return NaN;}
+  try{ let n=0; if(KV.mode==='idb'){ for(const k in KV.cache){ if(k.startsWith(PFX)) n+=new Blob([k+(KV.cache[k]||'')]).size; } return n; }
+    for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(PFX))n+=new Blob([k+(localStorage.getItem(k)||'')]).size;} return n; }catch(e){return NaN;}
+}
+function kvHealthTest(){
+  if(KV.mode!=='idb'){ try{const k=PFX+'health-test';localStorage.setItem(k,'1');const ok=localStorage.getItem(k)==='1';localStorage.removeItem(k);return Promise.resolve(ok);}catch(e){return Promise.resolve(false);} }
+  return new Promise(res=>{ try{ const k=PFX+'health-test',tx=KV.db.transaction('kv','readwrite'),st=tx.objectStore('kv'); let ok=false; st.put('1',k); const g=st.get(k); g.onsuccess=()=>{ ok=g.result==='1'; st.delete(k); };
+    tx.oncomplete=()=>res(ok); tx.onerror=tx.onabort=()=>res(false); }catch(e){ res(false); } });
 }
 async function getMicPermissionState(){
   if(!navigator.permissions||!navigator.permissions.query) return 'unknown';
@@ -1580,7 +1632,7 @@ function doBackup(includeKeys=false, filename){
 function cleanString(v,max=2000000){ return typeof v==='string'?v.slice(0,max):''; }
 function cleanSettings(raw){
   const a=raw&&typeof raw.ai==='object'&&raw.ai?raw.ai:{};
-  const allowedProviders=['web','gem','oai','claude','custom'];
+  const allowedProviders=['web','gem','oai','groq','claude','custom'];
   const keys={},models={},connected={};
   const consent={};
   for(const id of allowedProviders){
@@ -1638,20 +1690,17 @@ function commitRestore(data,mode){
     : data.transcripts;
   const mergedTrash=mode==='merge'?[...data.trash,...trashItems].filter((t,i,a)=>a.findIndex(x=>x.id===t.id)===i):data.trash;
   const mergedRevisions=mode==='merge'?{...revisions,...data.revisions}:data.revisions;
+  const put=(k,v)=>{ if(!store.set(PFX+k,v)) throw new Error('write failed'); };
   try{
-    localStorage.setItem(PFX+'settings',JSON.stringify(nextSettings));
-    localStorage.setItem(PFX+'transcripts',JSON.stringify(merged));
-    localStorage.setItem(PFX+'trash',JSON.stringify(mergedTrash));
-    localStorage.setItem(PFX+'revisions',JSON.stringify(mergedRevisions));
-    if(!localStorage.getItem(PFX+'settings')||!localStorage.getItem(PFX+'transcripts')||!localStorage.getItem(PFX+'trash')||!localStorage.getItem(PFX+'revisions')) throw new Error('verify failed');
-    S=nextSettings; transcripts=merged;trashItems=mergedTrash;revisions=mergedRevisions; return true;
+    put('settings',JSON.stringify(settingsForStorage(nextSettings)));
+    put('transcripts',JSON.stringify(merged));
+    put('trash',JSON.stringify(mergedTrash));
+    put('revisions',JSON.stringify(mergedRevisions));
+    if(!store.get(PFX+'settings')||!store.get(PFX+'transcripts')||!store.get(PFX+'trash')||!store.get(PFX+'revisions')) throw new Error('verify failed');
+    S=nextSettings; transcripts=merged;trashItems=mergedTrash;revisions=mergedRevisions; saveSecretKeys(S.ai&&S.ai.keys); return true;
   }catch(err){
-    try{
-      oldSettings==null?localStorage.removeItem(PFX+'settings'):localStorage.setItem(PFX+'settings',oldSettings);
-      oldTranscripts==null?localStorage.removeItem(PFX+'transcripts'):localStorage.setItem(PFX+'transcripts',oldTranscripts);
-      oldTrash==null?localStorage.removeItem(PFX+'trash'):localStorage.setItem(PFX+'trash',oldTrash);
-      oldRevisions==null?localStorage.removeItem(PFX+'revisions'):localStorage.setItem(PFX+'revisions',oldRevisions);
-    }catch(e){}
+    const back=(k,v)=>{ try{ v==null?store.del(PFX+k):store.set(PFX+k,v); }catch(e){} };
+    back('settings',oldSettings); back('transcripts',oldTranscripts); back('trash',oldTrash); back('revisions',oldRevisions);
     return false;
   }
 }
@@ -1685,7 +1734,7 @@ function doRestore(e){
 const PROVIDERS=[
   {id:'web', tag:'free', name:()=>T('prov_web'), role:'stt'},
   {id:'gem', tag:'free', name:()=>T('prov_gem'), role:'both', key:true, keyUrl:'https://aistudio.google.com/app/apikey',
-    video:'https://www.youtube.com/watch?v=Cl4XKgz6EJQ', models:['gemini-flash-latest','gemini-2.5-flash','gemini-2.0-flash'], defModel:'gemini-flash-latest'},
+    video:'https://www.youtube.com/watch?v=Cl4XKgz6EJQ', models:['gemini-3.8-flash','gemini-flash-latest'], defModel:'gemini-3.8-flash'},
   {id:'oai', tag:'api', name:()=>T('prov_oai'), role:'both', key:true, keyUrl:'https://platform.openai.com/api-keys',
     models:['gpt-transcribe','gpt-4o-mini-transcribe','whisper-1'], defModel:'gpt-transcribe'},
   {id:'groq', tag:'free', name:()=>T('prov_groq'), role:'stt', key:true, keyUrl:'https://console.groq.com/keys',
@@ -1803,7 +1852,7 @@ function viewAbout(){
   </div>
   <div class="card">
     <div class="tr" style="background:transparent;border:none;padding:0">
-    <p><b>${T('version')}:</b> 1.0.40</p>
+    <p><b>${T('version')}:</b> 1.0.41</p>
       <p><b>${T('developer')}:</b> Barak Aflalo</p>
       <p><b>${T('platform')}:</b> PWA · HTML5</p>
       <p><b>${T('storage')}:</b> ${T('on_device')}</p>
@@ -1867,6 +1916,7 @@ window.addEventListener('popstate',function(){
 /* ---------- boot ---------- */
 render();
 onboarding();
+if(KV.decryptFailed) setTimeout(()=>toast(T('keys_reenter')),900);
 readFolderHandle().then(async h=>{deviceFolderHandle=h;if(h)deviceFolderPermission=await folderPermission(h,false);if(screen==='settings')refreshDeviceCenter();});
 window.addEventListener('beforeunload',e=>{ if(current&&current.dirty&&current.text){e.preventDefault();e.returnValue='';} });
 window.addEventListener('online',()=>{refreshDeviceCenter();refreshAppNotice();refreshOfflineNotice();});
@@ -1879,13 +1929,76 @@ window.addEventListener('appinstalled',()=>{deferredInstallPrompt=null;if(screen
 refreshAppNotice();
 
 /* service worker */
-if('serviceWorker' in navigator){ window.addEventListener('load',()=>{
+if('serviceWorker' in navigator){ const regSW=()=>{
   navigator.serviceWorker.register('sw.js').then(reg=>{
     const ready=w=>{if(navigator.serviceWorker.controller&&w){pendingServiceWorker=w;refreshAppNotice();}};
     if(reg.waiting)ready(reg.waiting);
     reg.addEventListener('updatefound',()=>{const w=reg.installing;if(!w)return;w.addEventListener('statechange',()=>{if(w.state==='installed')ready(w);});});
     navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloadingForUpdate)return;reloadingForUpdate=true;location.reload();});
-  }).catch(()=>{}); }); }
+  }).catch(()=>{}); }; if(document.readyState==='complete') regSW(); else window.addEventListener('load',regSW); }
+</script>
+<script>
+/* TimlulAI storage loader — hydrate the IndexedDB cache (one-time safe migration from localStorage),
+   decrypt the API keys, then start the app. Falls back to localStorage when IndexedDB is unavailable. */
+(function(){
+  var PFX='kolmus_', DRAFT='kolmus_draft', DRAFT_BAK='kolmus_draft_bak', CRUMB='timlulai_idb_active', MARK='kolmus___migrated';
+  var KV=window.__kv={mode:'ls',cache:{},db:null,cryptoKey:null,encKeys:null,secrets:null,decryptFailed:false,migrated:0,needStrip:false,secretsFailed:false};
+  window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__bip=e;});
+  var started=false, timer=null;
+  function run(){ if(started)return; started=true; if(timer)clearTimeout(timer);
+    var sc=document.createElement('script'); sc.text=document.getElementById('appMain').textContent; document.body.appendChild(sc); }
+  function lsKeys(){ var out={}; try{ for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(k&&k.indexOf(PFX)===0&&k!==DRAFT_BAK) out[k]=localStorage.getItem(k); } }catch(e){} return out; }
+  function crumb(){ try{ return localStorage.getItem(CRUMB)==='1'; }catch(e){ return false; } }
+  function blocked(){ if(started)return; started=true; if(timer)clearTimeout(timer);
+    var app=document.getElementById('app'); if(app) app.innerHTML='<div class="card" style="margin:24px auto;max-width:520px;text-align:center"><div class="h2">⚠️ לא ניתן לפתוח את האחסון במכשיר</div><p class="hint">הנתונים שלך לא נמחקו. סגור לשוניות אחרות של האפליקציה ורענן.<br>Device storage could not be opened. Your data was not deleted — close other tabs and reload.</p><button class="btn gold" onclick="location.reload()">↻ רענן · Reload</button></div>'; }
+  function fallback(){ if(started)return; if(crumb()) return blocked(); KV.mode='ls'; KV.cache={}; KV.db=null; run(); }
+  timer=setTimeout(fallback,8000);
+  if(!window.indexedDB) return fallback();
+  var req; try{ req=indexedDB.open('timlulai_data',1); }catch(e){ return fallback(); }
+  req.onupgradeneeded=function(){ var db=req.result; if(!db.objectStoreNames.contains('kv'))db.createObjectStore('kv'); if(!db.objectStoreNames.contains('secrets'))db.createObjectStore('secrets'); };
+  req.onerror=function(){ fallback(); };
+  req.onsuccess=function(){
+    var db=req.result; KV.db=db; db.onversionchange=function(){ try{db.close();}catch(e){} };
+    try{
+      var tx=db.transaction(['kv','secrets'],'readonly'), all={}, cur=tx.objectStore('kv').openCursor();
+      cur.onsuccess=function(){ var c=cur.result; if(c){ all[c.key]=c.value; c.continue(); } };
+      var gk=tx.objectStore('secrets').get('cryptoKey'), gs=tx.objectStore('secrets').get('apiKeys');
+      tx.oncomplete=function(){ KV.cryptoKey=gk.result||null; KV.encKeys=gs.result||null; if(all[MARK]) ready(all); else migrate(db,all); };
+      tx.onerror=tx.onabort=function(){ fallback(); };
+    }catch(e){ fallback(); }
+  };
+  function migrate(db,existing){
+    var ls=lsKeys(), merged={}, k;
+    for(k in ls) merged[k]=ls[k];
+    for(k in existing) merged[k]=existing[k];
+    merged[MARK]=String(Date.now());
+    try{
+      var tx=db.transaction('kv','readwrite'), st=tx.objectStore('kv');
+      for(k in merged) st.put(merged[k],k);
+      tx.oncomplete=function(){ verify(db,merged,function(ok){
+        if(started){ try{ db.transaction('kv','readwrite').objectStore('kv').delete(MARK); }catch(e){} return; }   // app already running from localStorage: leave everything as is
+        if(!ok) return fallback();                                    // localStorage untouched
+        try{ localStorage.setItem(CRUMB,'1'); }catch(e){}
+        try{ for(var x in ls) localStorage.removeItem(x); }catch(e){}   // the old copy is deleted only after a verified write
+        KV.migrated=Object.keys(ls).length; ready(merged); }); };
+      tx.onerror=tx.onabort=function(){ fallback(); };
+    }catch(e){ fallback(); }
+  }
+  function verify(db,exp,cb){ try{ var tx=db.transaction('kv','readonly'), st=tx.objectStore('kv'), got={}, keys=Object.keys(exp);
+      keys.forEach(function(k){ var r=st.get(k); r.onsuccess=function(){ got[k]=r.result; }; });
+      tx.oncomplete=function(){ cb(keys.every(function(k){ return got[k]===exp[k]; })); };
+      tx.onerror=tx.onabort=function(){ cb(false); }; }catch(e){ cb(false); } }
+  function ready(all){
+    if(started) return;
+    try{ var bak=localStorage.getItem(DRAFT_BAK); if(bak==='') delete all[DRAFT]; else if(bak!=null) all[DRAFT]=bak; }catch(e){}   // last keystrokes survive a quick close
+    KV.cache=all; KV.mode='idb'; try{ localStorage.setItem(CRUMB,'1'); }catch(e){}
+    if(KV.cryptoKey&&KV.encKeys&&window.crypto&&crypto.subtle){
+      crypto.subtle.decrypt({name:'AES-GCM',iv:KV.encKeys.iv},KV.cryptoKey,KV.encKeys.data).then(function(buf){
+        try{ KV.secrets=JSON.parse(new TextDecoder().decode(buf)); }catch(e){ KV.decryptFailed=true; } run();
+      },function(){ KV.decryptFailed=true; run(); });
+    } else { if(KV.encKeys&&!KV.cryptoKey) KV.decryptFailed=true; run(); }
+  }
+})();
 </script>
 </body>
 </html>

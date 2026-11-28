@@ -2,7 +2,6 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<script>/* Moved to its own address. Redirect ONLY from the old GitHub Pages address (same repo feeds both). */(function(){try{if(location.hostname==='barakaflalo.github.io'){var p=location.pathname.replace(/^\/[^\/]+/,'')||'/';location.replace('https://audio-transcriptions.pages.dev'+p+location.search+location.hash);}}catch(e){}})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a0a0a">
 <meta name="referrer" content="no-referrer">
@@ -220,8 +219,8 @@ const LANG = {
     ts_on:'כתוביות עם חותמות זמן', ts_hint:'זמין ב-Gemini / OpenAI whisper-1',
     // providers
     ai_title:'מנוע ותמלול (בינה)', ai_sub:'האפליקציה עובדת חינם עם הקלטה חיה. לתמלול קבצים באיכות גבוהה — חבר מפתח.',
-    prov_web:'מיקרופון חי (בדפדפן)', prov_gem:'Gemini (גוגל)', prov_oai:'OpenAI',
-    prov_claude:'Claude (רק שיפור/סיכום)', prov_custom:'Endpoint מותאם',
+    prov_web:'מיקרופון חי (בדפדפן)', prov_gem:'Gemini (גוגל)', prov_oai:'OpenAI', prov_groq:'Groq (חינם · Whisper)',
+    prov_claude:'Claude (רק שיפור/סיכום)', prov_custom:'Endpoint מותאם', pressAgainExit:'לחץ שוב כדי לצאת', revive_models:'אפס דגמים שלא מנסים',
     key:'מפתח API', model:'מודל', baseurl:'כתובת בסיס', test:'בדוק חיבור', disconnect:'נתק',
     connected:'מחובר', notconn:'לא מחובר', testing:'בודק…', save_key:'שמור',
     howget:'איך משיגים מפתח:', freevid:'סרטון: מפתח Gemini חינמי',
@@ -292,8 +291,8 @@ const LANG = {
     improve:'Improve & summarize (AI)', cleanup:'Fix punctuation', summarize:'Summarize', translate:'Translate to English',
     ts_on:'Subtitles with timestamps', ts_hint:'Available on Gemini / OpenAI whisper-1',
     ai_title:'Transcription engine (AI)', ai_sub:'The app is free with live recording. For high-quality file transcription, connect a key.',
-    prov_web:'Live microphone (in-browser)', prov_gem:'Gemini (Google)', prov_oai:'OpenAI',
-    prov_claude:'Claude (improve/summarize only)', prov_custom:'Custom endpoint',
+    prov_web:'Live microphone (in-browser)', prov_gem:'Gemini (Google)', prov_oai:'OpenAI', prov_groq:'Groq (free · Whisper)',
+    prov_claude:'Claude (improve/summarize only)', prov_custom:'Custom endpoint', pressAgainExit:'Press back again to exit', revive_models:'Reset skipped models',
     key:'API key', model:'Model', baseurl:'Base URL', test:'Test connection', disconnect:'Disconnect',
     connected:'Connected', notconn:'Not connected', testing:'Testing…', save_key:'Save',
     howget:'How to get a key:', freevid:'Video: free Gemini key',
@@ -433,7 +432,7 @@ let modalReturnFocus=null;
 function modal(inner){const r=document.getElementById('modalRoot');modalReturnFocus=document.activeElement;
   r.innerHTML=`<div class="overlay" id="ov"><div class="modal" role="dialog" aria-modal="true" tabindex="-1">${inner}</div></div>`;const dialog=r.querySelector('.modal');
   r.querySelector('#ov').addEventListener('click',e=>{if(e.target.id==='ov')closeModal();});dialog.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();closeModal();return;}if(e.key!=='Tab')return;const f=[...dialog.querySelectorAll('button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),a[href],[tabindex]:not([tabindex="-1"])')].filter(x=>x.offsetParent!==null);if(!f.length){e.preventDefault();return;}if(e.shiftKey&&document.activeElement===f[0]){e.preventDefault();f[f.length-1].focus();}else if(!e.shiftKey&&document.activeElement===f[f.length-1]){e.preventDefault();f[0].focus();}});requestAnimationFrame(()=>{const first=dialog.querySelector('input:not([disabled]),textarea:not([disabled]),select:not([disabled]),button:not([disabled]),a[href]');(first||dialog).focus();});}
-function closeModal(){document.getElementById('modalRoot').innerHTML='';const back=modalReturnFocus;modalReturnFocus=null;if(back&&document.contains(back))back.focus();}
+function closeModal(){document.getElementById('modalRoot').innerHTML='';const back=modalReturnFocus;modalReturnFocus=null;if(back&&document.contains(back))back.focus();syncHistory();}
 function confirmBox(msg, onOk, okLabel){
   modal(`<p class="h2">${msg}</p>
     <div class="row" style="margin-top:14px">
@@ -482,6 +481,7 @@ function render(){
   if(screen==='ai') wireAI();
   if(screen==='settings') wireSettings();
   refreshOfflineNotice();
+  syncHistory();
 }
 function refreshOfflineNotice(){const e=document.getElementById('offlineNotice');if(e)e.innerHTML=navigator.onLine===false?`<div class="card" style="border-color:var(--danger)">⚠️ ${esc(T('offline_banner'))}</div>`:'';}
 
@@ -516,7 +516,7 @@ const LANGOPTS = [['he','עברית'],['en','English'],['ar','العربية'],[
 let pickedFile=null,pickedMediaUrl='',pickedDuration=0,resultUndoText=null,notesUndoText=null,studyAssistRunning=false; let recog=null; let recActive=false,recPaused=false,recStopRequested=false,recFatalError=false,recRestartCount=0,recRestartTimer=null,recTimer=null,recStartedAt=0,recElapsedMs=0,liveFinalText='';
 let fileRecorder=null,fileRecStream=null,fileRecChunks=[],fileRecDiscard=false,fileRecAttempt=0,fileRecTimer=null,fileRecStartedAt=0,fileRecElapsedMs=0,fileRecAudioCtx=null,fileRecMeterFrame=null,fileRecPeak=0,fileRecMeterAvailable=false,lastRecordedFile=null;
 const GEM_INLINE_LIMIT=13*1048576;
-const FILE_LIMITS={gem:500*1048576,oai:25*1048576,custom:100*1048576};
+const FILE_LIMITS={gem:500*1048576,oai:25*1048576,groq:25*1048576,custom:100*1048576};
 function fileFingerprint(f){return `${f.name}|${f.size}|${f.lastModified||0}`;}
 const savedBatchQueue=load('batchQueue',[]);let batchQueue=(Array.isArray(savedBatchQueue)?savedBatchQueue:[]).slice(0,500).map(j=>({...j,file:null,status:j.status==='completed'?'completed':'needs_file'})),batchRunning=false,batchStop=false;
 function persistBatchQueue(){save('batchQueue',batchQueue.map(({file,...j})=>j));}
@@ -524,7 +524,8 @@ let activeController=null,activeTimer=null,abortReason='',urlController=null,wak
 let elapsedTimer=null,transcriptionStartedAt=0;
 function fileEngine(){ // which engine will handle a picked file
   const p=S.ai.provider;
-  if(['gem','oai','custom'].includes(p)) return p;
+  if(['gem','oai','groq','custom'].includes(p)) return p;
+  if(S.ai.keys.groq) return 'groq';
   if(S.ai.keys.gem) return 'gem';
   if(S.ai.keys.oai) return 'oai';
   return null;
@@ -635,6 +636,7 @@ async function importTranscriptFile(file,force=false){
   }catch(e){toast(T('import_failed'));}
 }
 function friendlyError(err){
+  if(err&&err.gkey) return T('bad_key');
   const m=(err&&err.message||String(err)).toLowerCase();
   if((err&&err.name==='AbortError')||/abort/.test(m)) return abortReason==='timeout'?T('timed_out'):T('cancelled');
   if(/\b(401|403)\b|api.?key|unauthor|permission/.test(m)) return T('bad_key');
@@ -647,7 +649,7 @@ function friendlyError(err){
 function viewNew(){
   const eng=fileEngine();
   const acceptVideo = (eng==='gem');
-  const engName = { gem:'Gemini', oai:'OpenAI', custom:T('prov_custom') }[eng] || '—';
+  const engName = { gem:'Gemini', oai:'OpenAI', groq:'Groq', custom:T('prov_custom') }[eng] || '—';
   return backBtn()+`
   <div class="card">
     <label>${T('source')}</label>
@@ -796,7 +798,7 @@ function showLiveResult(final, interim){
 function addBatchFiles(files){for(const file of files){const fp=fileFingerprint(file),existing=batchQueue.find(j=>j.fingerprint===fp);if(existing&&existing.status==='needs_file'){existing.file=file;existing.status='queued';existing.error='';continue;}if(existing||transcripts.some(t=>t.sourceFingerprint===fp)){toast(T('duplicate_file'));continue;}batchQueue.push({id:Date.now()+Math.random().toString(36).slice(2,7),name:file.name,size:file.size,lastModified:file.lastModified||0,type:file.type||'',fingerprint:fp,status:'queued',error:'',file});}persistBatchQueue();renderBatchQueue();}
 function renderBatchQueue(){const root=document.getElementById('batchList');if(!root)return;const total=batchQueue.reduce((n,j)=>n+(j.size||0),0),counts=batchQueue.reduce((a,j)=>(a[j.status]=(a[j.status]||0)+1,a),{});root.innerHTML=`<p class="hint">${T('batch_summary')}: ${batchQueue.length} · ${formatBytes(total)} ${Object.entries(counts).map(([k,v])=>` · ${T(k)}: ${v}`).join('')}</p>${batchQueue.map(j=>`<div class="statusrow"><span>${j.status==='processing'?'⏳':j.status==='completed'?'✅':j.status==='failed'?'❌':j.status==='needs_file'?'📎':'⏸️'} ${esc(j.name)} · ${formatBytes(j.size)}</span><span class="statusvalue">${esc(T(j.status))}${j.error?` · ${esc(j.error)}`:''}</span></div>`).join('')}`;const start=document.getElementById('batchStart');if(start)start.disabled=batchRunning;}
 async function startBatchQueue(consented=false){if(batchRunning||activeController)return;if(navigator.onLine===false){toast(T('offline_banner'));return;}const p=fileEngine(),batchLang=document.getElementById('srcLang')?.value||S.lang;if(!p){toast(T('file_needs_key'));go('ai');return;}if(!S.ai.keys[p]&&p!=='custom'){toast(T('need_key'));go('ai');return;}if(!consented&&!ensureProviderConsent(p,'audio',()=>startBatchQueue(true)))return;batchRunning=true;batchStop=false;renderBatchQueue();
-  for(const job of batchQueue){if(batchStop)break;if(job.status!=='queued'||!job.file)continue;if(!fileTypeOK(job.file,p)||FILE_LIMITS[p]&&job.file.size>FILE_LIMITS[p]){job.status='failed';job.error=T(FILE_LIMITS[p]&&job.file.size>FILE_LIMITS[p]?'file_too_large':'bad_type');persistBatchQueue();renderBatchQueue();continue;}job.status='processing';job.error='';persistBatchQueue();renderBatchQueue();const signal=beginRequest(p==='gem'&&job.file.size>GEM_INLINE_LIMIT?1200000:180000);acquireWakeLock();try{let res;if(p==='gem')res=await transcribeGemini(job.file,batchLang,S.wantTs,S.wantSpeakers,signal);else if(p==='oai')res=await transcribeOpenAI(job.file,batchLang,S.wantTs,signal);else res=await transcribeCustom(job.file,batchLang,signal);const item={id:Date.now()+Math.random().toString(36).slice(2,7),title:job.name.replace(/\.[^.]+$/,''),text:(res.text||'').trim(),segments:res.segments||null,lang:batchLang,at:Date.now(),live:false,name:job.name,course:'',notes:'',favorite:false,sourceFingerprint:job.fingerprint};transcripts.unshift(item);if(!persistTr())throw new Error('storage');job.status='completed';job.file=null;}catch(e){if(e.name==='AbortError'&&batchStop){job.status='queued';job.error='';}else{job.status='failed';job.error=friendlyError(e);logDiagnostic('batch_transcription_failed',e);}}finally{finishRequest();releaseWakeLock();persistBatchQueue();renderBatchQueue();}}
+  for(const job of batchQueue){if(batchStop)break;if(job.status!=='queued'||!job.file)continue;if(!fileTypeOK(job.file,p)||FILE_LIMITS[p]&&job.file.size>FILE_LIMITS[p]){job.status='failed';job.error=T(FILE_LIMITS[p]&&job.file.size>FILE_LIMITS[p]?'file_too_large':'bad_type');persistBatchQueue();renderBatchQueue();continue;}job.status='processing';job.error='';persistBatchQueue();renderBatchQueue();const signal=beginRequest(p==='gem'&&job.file.size>GEM_INLINE_LIMIT?1200000:180000);acquireWakeLock();try{let res;if(p==='gem')res=await transcribeGemini(job.file,batchLang,S.wantTs,S.wantSpeakers,signal);else if(p==='oai')res=await transcribeOpenAI(job.file,batchLang,S.wantTs,signal);else if(p==='groq')res=await transcribeGroq(job.file,batchLang,S.wantTs,signal);else res=await transcribeCustom(job.file,batchLang,signal);const item={id:Date.now()+Math.random().toString(36).slice(2,7),title:job.name.replace(/\.[^.]+$/,''),text:(res.text||'').trim(),segments:res.segments||null,lang:batchLang,at:Date.now(),live:false,name:job.name,course:'',notes:'',favorite:false,sourceFingerprint:job.fingerprint};transcripts.unshift(item);if(!persistTr())throw new Error('storage');job.status='completed';job.file=null;}catch(e){if(e.name==='AbortError'&&batchStop){job.status='queued';job.error='';}else{job.status='failed';job.error=friendlyError(e);logDiagnostic('batch_transcription_failed',e);}}finally{finishRequest();releaseWakeLock();persistBatchQueue();renderBatchQueue();}}
   batchRunning=false;renderBatchQueue();toast(T('batch_finished'));
 }
 async function runTranscription(force=false){
@@ -825,6 +827,7 @@ async function runTranscription(force=false){
     let res;
     if(p==='gem') res=await transcribeGemini(pickedFile, srcLang, S.wantTs,S.wantSpeakers,signal);
     else if(p==='oai') res=await transcribeOpenAI(pickedFile, srcLang, S.wantTs,signal);
+    else if(p==='groq') res=await transcribeGroq(pickedFile, srcLang, S.wantTs,signal);
     else if(p==='custom') res=await transcribeCustom(pickedFile, srcLang,signal);
     resultUndoText=null;notesUndoText=null;
     current={ text:res.text.trim(), segments:res.segments||null, lang:srcLang, at:Date.now(), live:false, name:pickedFile.name, dirty:true };
@@ -948,25 +951,55 @@ function fileToBase64(file){ return new Promise((res,rej)=>{ const r=new FileRea
   r.onload=()=>res(r.result.split(',')[1]); r.onerror=()=>rej(new Error('read failed')); r.readAsDataURL(file); }); }
 
 /* ---------- Gemini model handling (fallback + live list) ---------- */
-const GEM_DEFAULT='gemini-3.6-flash';
-const GEM_FALLBACKS=['gemini-3.6-flash','gemini-3.5-flash','gemini-3.5-flash-lite','gemini-3-flash-preview'];
+/* Gemini model resilience (part ע״ט): default + fallback + flash-latest safety net,
+   shared dead/cooldown lists across AppNest apps, honest error classification. */
+const GEM_SAFETY='gemini-flash-latest';
+const GEM_DEFAULT='gemini-flash-latest';
+const GEM_FALLBACKS=['gemini-flash-latest','gemini-2.5-flash','gemini-2.0-flash'];
+function gemState(k){try{return JSON.parse(localStorage.getItem(k)||'null')||{};}catch(e){return {};}}
+function gemSave(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+function gemMarkDead(m){const d=gemState('appnest_gemini_dead');d[m]=1;gemSave('appnest_gemini_dead',d);}
+function gemMarkCooldown(m,until){const c=gemState('appnest_gemini_cooldown');c[m]=until;gemSave('appnest_gemini_cooldown',c);}
+function geminiReviveAll(){gemSave('appnest_gemini_dead',{});gemSave('appnest_gemini_cooldown',{});}
+function geminiDeadCount(){return Object.keys(gemState('appnest_gemini_dead')).length;}
 function geminiCandidates(){
   const first=(S.ai.models&&S.ai.models.gem)||GEM_DEFAULT;
-  return [...new Set([first, ...GEM_FALLBACKS])];
+  const all=[...new Set([first,...GEM_FALLBACKS,GEM_SAFETY])];
+  const dead=gemState('appnest_gemini_dead'),cool=gemState('appnest_gemini_cooldown'),now=Date.now();
+  const live=all.filter(m=>!dead[m] && !(cool[m]&&cool[m]>now));
+  return live.length?live:all.filter(m=>!dead[m]);   // if all are cooling, ignore cooldown; never return a dead model unless every model is dead
 }
-async function geminiGenerate(key, body,signal){
-  let lastErr;
-  for(const model of geminiCandidates()){
+function nextPacificMidnight(){const now=new Date();const pac=new Date(now.toLocaleString('en-US',{timeZone:'America/Los_Angeles'}));const off=now.getTime()-pac.getTime();const mid=new Date(pac);mid.setHours(24,0,0,0);return mid.getTime()+off;}
+async function geminiGenerate(key, body, signal){
+  let lastErr; const cand=geminiCandidates();
+  for(let i=0;i<cand.length;i++){
+    const model=cand[i];
     const url=`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
-    const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify(body),signal});
-    if(r.ok){
-      const data=await r.json();
-      return (data.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('\n').trim();
-    }
-    const errText=(await r.text()).slice(0,300);
+    let r;
+    try{ r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify(body),signal}); }
+    catch(e){ if(e.name==='AbortError')throw e; lastErr=e; continue; }
+    if(r.ok){ const data=await r.json(); return (data.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('\n').trim(); }
+    const errText=(await r.text()).slice(0,400);
     lastErr=new Error('Gemini '+r.status+': '+errText);
-    // model gone/unavailable → try the next candidate; any other error → stop now
-    if(!(r.status===404 || r.status===400 && /not\s*(found|available|supported)|no longer available/i.test(errText))) throw lastErr;
+    // only a key error stops everything
+    if(r.status===401 || /api[_ ]?key not valid|api_key_invalid|invalid.{0,12}api key/i.test(errText)){ const ke=new Error('Gemini key'); ke.gkey=true; throw ke; }
+    // dead / unavailable model → blacklist, honor "use models/X"
+    if(r.status===404 || /no longer available|is not found|not supported for|is not supported/i.test(errText)){
+      gemMarkDead(model);
+      const mm=errText.match(/use models\/([A-Za-z0-9.\-]+)/);
+      if(mm && cand.indexOf(mm[1])<0) cand.splice(i+1,0,mm[1]);
+      continue;
+    }
+    // quota exhausted vs paid-only
+    if(r.status===429 || /quota|rate limit|resource_exhausted/i.test(errText)){
+      if(/limit:\s*0|not available on the free tier|no free quota|free_tier\w*.{0,20}(not|0)/i.test(errText)){ gemMarkDead(model); continue; }
+      const rm=errText.match(/retry in\s*(?:(\d+)h)?\s*(?:(\d+)m)?/i);
+      const until=(rm&&(rm[1]||rm[2])) ? Date.now()+((+(rm[1]||0))*3600+(+(rm[2]||0))*60)*1000 : nextPacificMidnight();
+      gemMarkCooldown(model,until); continue;
+    }
+    // overloaded → next model
+    if(r.status===503 || /overloaded|high demand|unavailable/i.test(errText)) continue;
+    // anything else → try the next candidate
   }
   throw lastErr||new Error('Gemini: no available model');
 }
@@ -1022,6 +1055,24 @@ async function transcribeOpenAI(file, lang, wantTs,signal){
   if(!r.ok){ throw new Error('OpenAI '+r.status+': '+(await r.text()).slice(0,200)); }
   const data=await r.json();
   if(wantTs && data.segments){
+    const segs=data.segments.map(s=>({start:s.start,end:s.end,text:(s.text||'').trim()}));
+    return { text:data.text||segs.map(s=>s.text).join(' '), segments:segs };
+  }
+  return { text:data.text||'', segments:null };
+}
+
+async function transcribeGroq(file, lang, wantTs, signal){
+  const key=S.ai.keys.groq;
+  const model=S.ai.models.groq||'whisper-large-v3-turbo';
+  const fd=new FormData(); fd.append('file', file); fd.append('model', model);
+  if(lang && lang!=='auto') fd.append('language', lang);
+  fd.append('response_format', wantTs ? 'verbose_json' : 'json');
+  setTranscriptionPhase(T('sending_provider'));
+  const r=await fetch('https://api.groq.com/openai/v1/audio/transcriptions',{
+    method:'POST', headers:{'Authorization':'Bearer '+key}, body:fd, signal });
+  if(!r.ok){ throw new Error('Groq '+r.status+': '+(await r.text()).slice(0,200)); }
+  const data=await r.json();
+  if(wantTs && Array.isArray(data.segments) && data.segments.length){
     const segs=data.segments.map(s=>({start:s.start,end:s.end,text:(s.text||'').trim()}));
     return { text:data.text||segs.map(s=>s.text).join(' '), segments:segs };
   }
@@ -1450,7 +1501,7 @@ async function runHealthCheck(){
 }
 async function exportDiagnostics(){
   const est=await diagnosticStorageEstimate(),provider=S.ai.provider||'web',configured=provider==='web'||provider==='custom'?!!S.ai.base:!!S.ai.keys?.[provider];
-  const report={app:'TimlulAI',version:'1.0.39',generatedAt:new Date().toISOString(),online:navigator.onLine!==false,platform:{userAgent:navigator.userAgent,language:navigator.language,standalone:matchMedia('(display-mode: standalone)').matches||navigator.standalone===true},capabilities:{mediaRecorder:!!window.MediaRecorder,webSpeech:!!(window.SpeechRecognition||window.webkitSpeechRecognition),fileSystemAccess:'showDirectoryPicker' in window,serviceWorker:'serviceWorker' in navigator,wakeLock:'wakeLock' in navigator},configuration:{provider,providerConfigured:configured,timestamps:!!S.wantTs,speakerSeparation:!!S.wantSpeakers,highContrast:!!S.highContrast,reduceMotion:!!S.reduceMotion,deviceFolderLinked:!!deviceFolderHandle,autoDeviceSave:!!S.deviceSaveAuto,saveAudioCopy:!!S.deviceSaveAudio},data:{transcriptCount:transcripts.length,trashCount:trashItems.length,queueCount:batchQueue.length,revisionCount:Object.values(revisions).reduce((n,x)=>n+(Array.isArray(x)?x.length:0),0),storageUsage:Number.isFinite(est.usage)?est.usage:null,storageQuota:Number.isFinite(est.quota)?est.quota:null},diagnostics:diagnosticsLog};
+  const report={app:'TimlulAI',version:'1.0.40',generatedAt:new Date().toISOString(),online:navigator.onLine!==false,platform:{userAgent:navigator.userAgent,language:navigator.language,standalone:matchMedia('(display-mode: standalone)').matches||navigator.standalone===true},capabilities:{mediaRecorder:!!window.MediaRecorder,webSpeech:!!(window.SpeechRecognition||window.webkitSpeechRecognition),fileSystemAccess:'showDirectoryPicker' in window,serviceWorker:'serviceWorker' in navigator,wakeLock:'wakeLock' in navigator},configuration:{provider,providerConfigured:configured,timestamps:!!S.wantTs,speakerSeparation:!!S.wantSpeakers,highContrast:!!S.highContrast,reduceMotion:!!S.reduceMotion,deviceFolderLinked:!!deviceFolderHandle,autoDeviceSave:!!S.deviceSaveAuto,saveAudioCopy:!!S.deviceSaveAudio},data:{transcriptCount:transcripts.length,trashCount:trashItems.length,queueCount:batchQueue.length,revisionCount:Object.values(revisions).reduce((n,x)=>n+(Array.isArray(x)?x.length:0),0),storageUsage:Number.isFinite(est.usage)?est.usage:null,storageQuota:Number.isFinite(est.quota)?est.quota:null},diagnostics:diagnosticsLog};
   download(`timlulai-support-${new Date().toISOString().replace(/[:.]/g,'-')}.json`,JSON.stringify(report,null,2),'application/json');
 }
 function clearDiagnostics(){diagnosticsLog=[];store.del(PFX+'diagnostics');const e=document.getElementById('healthResult');if(e)e.innerHTML='';toast(T('diagnostics_cleared'));}
@@ -1634,9 +1685,11 @@ function doRestore(e){
 const PROVIDERS=[
   {id:'web', tag:'free', name:()=>T('prov_web'), role:'stt'},
   {id:'gem', tag:'free', name:()=>T('prov_gem'), role:'both', key:true, keyUrl:'https://aistudio.google.com/app/apikey',
-    video:'https://www.youtube.com/watch?v=Cl4XKgz6EJQ', models:['gemini-3.6-flash','gemini-3.5-flash','gemini-3.5-flash-lite','gemini-3-flash-preview'], defModel:'gemini-3.6-flash'},
+    video:'https://www.youtube.com/watch?v=Cl4XKgz6EJQ', models:['gemini-flash-latest','gemini-2.5-flash','gemini-2.0-flash'], defModel:'gemini-flash-latest'},
   {id:'oai', tag:'api', name:()=>T('prov_oai'), role:'both', key:true, keyUrl:'https://platform.openai.com/api-keys',
     models:['gpt-transcribe','gpt-4o-mini-transcribe','whisper-1'], defModel:'gpt-transcribe'},
+  {id:'groq', tag:'free', name:()=>T('prov_groq'), role:'stt', key:true, keyUrl:'https://console.groq.com/keys',
+    models:['whisper-large-v3-turbo','whisper-large-v3'], defModel:'whisper-large-v3-turbo'},
   {id:'claude', tag:'api', name:()=>T('prov_claude'), role:'assist', key:true, keyUrl:'https://console.anthropic.com',
     models:['claude-haiku-4-5-20251001','claude-sonnet-4-6','claude-opus-4-8'], defModel:'claude-haiku-4-5-20251001'},
   {id:'custom', tag:'local', name:()=>T('prov_custom'), role:'stt', key:true, base:true, keyUrl:'https://lmstudio.ai'},
@@ -1676,7 +1729,7 @@ function showProvConfig(id){
     ${p.base?`<label>${T('baseurl')}</label><input id="cfgBase" value="${esc(S.ai.base||'http://localhost:11434')}" placeholder="http://localhost:11434">`:''}
     ${p.key?`<label>${T('key')}</label><input id="cfgKey" type="password" value="${esc(curKey)}" placeholder="sk-...">`:''}
     ${p.models?`<label>${T('model')}</label><select id="cfgModel">${modelList.map(m=>`<option ${m===curModel?'selected':''}>${esc(m)}</option>`).join('')}</select>
-      ${id==='gem'?`<button class="btn sm" id="cfgRefresh" style="margin-top:8px">🔄 ${T('refresh_models')}</button>`:''}`:''}
+      ${id==='gem'?`<button class="btn sm" id="cfgRefresh" style="margin-top:8px">🔄 ${T('refresh_models')}</button>${geminiDeadCount()?`<button class="btn sm ghost" id="cfgRevive" style="margin-top:8px">🩺 ${T('revive_models')} (${geminiDeadCount()})</button>`:''}`:''}`:''}
     <div class="row" style="margin-top:12px">
       <button class="btn sm gold" id="cfgSave">💾 ${T('save_key')}</button>
       <button class="btn sm" id="cfgTest">🔌 ${T('test')}</button>
@@ -1698,6 +1751,7 @@ function showProvConfig(id){
   };
   const rf=document.getElementById('cfgRefresh');
   if(rf) rf.onclick=()=>{ if(kEl) S.ai.keys.gem=kEl.value.trim(); persist(); refreshGeminiModels(); };
+  const rv=document.getElementById('cfgRevive'); if(rv) rv.onclick=()=>{ geminiReviveAll(); S.ai.gemModels=null; toast(T('saved')); showProvConfig('gem'); };
   document.getElementById('cfgDisc').onclick=()=>{ delete S.ai.keys[id]; if(S.ai.connected) delete S.ai.connected[id]; if(S.ai.consent) delete S.ai.consent[id];
     persist(); go('ai'); };
   document.getElementById('cfgTest').onclick=async()=>{
@@ -1713,6 +1767,8 @@ async function testProvider(id){
   if(id==='claude'){ return callChat('claude','Reply with: ok'); }
   if(id==='oai'){ const r=await fetch('https://api.openai.com/v1/models',{headers:{'Authorization':'Bearer '+S.ai.keys.oai}});
     if(!r.ok) throw new Error('OpenAI '+r.status); return true; }
+  if(id==='groq'){ const r=await fetch('https://api.groq.com/openai/v1/models',{headers:{'Authorization':'Bearer '+S.ai.keys.groq}});
+    if(!r.ok) throw new Error('Groq '+r.status); return true; }
   if(id==='custom'){ const base=safeBaseUrl(S.ai.base||''); const r=await fetch(base+'/v1/models',
     {headers: S.ai.keys.custom?{'Authorization':'Bearer '+S.ai.keys.custom}:{}}); if(!r.ok) throw new Error('HTTP '+r.status); return true; }
 }
@@ -1747,7 +1803,7 @@ function viewAbout(){
   </div>
   <div class="card">
     <div class="tr" style="background:transparent;border:none;padding:0">
-    <p><b>${T('version')}:</b> 1.0.39</p>
+    <p><b>${T('version')}:</b> 1.0.40</p>
       <p><b>${T('developer')}:</b> Barak Aflalo</p>
       <p><b>${T('platform')}:</b> PWA · HTML5</p>
       <p><b>${T('storage')}:</b> ${T('on_device')}</p>
@@ -1755,7 +1811,7 @@ function viewAbout(){
     </div>
   </div>
   <div class="card">
-    <button class="btn sm" onclick="openLink('https://appnest-store.pages.dev')">🏪 ${T('store')}</button>
+    <button class="btn sm" onclick="openLink('https://barakaflalo.github.io/appnest')">🏪 ${T('store')}</button>
     <button class="btn sm" onclick="shareApp()" style="margin-top:8px">📤 ${T('shareapp')}</button>
     <button class="btn sm" onclick="openLink('mailto:appnest55@gmail.com?subject=TimlulAI%20Feedback')" style="margin-top:8px">✉️ ${T('feedback')}</button>
     <button class="btn sm" onclick="go('guide')" style="margin-top:8px">📘 ${T('guide')}</button>
@@ -1794,6 +1850,19 @@ function onboarding(){
   function fin(){ if(!save('onboarded',true)) warnStorage(); else closeModal(); }
   show();
 }
+
+/* ---------- Android hardware back button (mandatory requirement, part 42) ---------- */
+var backGuard=false, backExitArm=0;
+function overlayOpen(){ const r=document.getElementById('modalRoot'); return !!(r&&r.innerHTML.trim()); }
+function syncHistory(){ try{ const need=!backExitArm; if(need&&!backGuard){ history.pushState({tai:1},''); backGuard=true; } }catch(e){} }
+window.addEventListener('popstate',function(){
+  backGuard=false;
+  if(overlayOpen()){ closeModal(); syncHistory(); return; }
+  if(screen!=='home'){ go('home'); return; }            // go() -> render() -> syncHistory()
+  toast(T('pressAgainExit'));
+  if(backExitArm) clearTimeout(backExitArm);
+  backExitArm=setTimeout(function(){ backExitArm=0; syncHistory(); },2000);
+});
 
 /* ---------- boot ---------- */
 render();

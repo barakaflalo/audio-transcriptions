@@ -1,5 +1,5 @@
 /* TimlulAI service worker */
-const VERSION = 'timlulai-v44';
+const VERSION = 'timlulai-v45';
 const SHARE = 'timlulai-share';   // files shared into the app — kept across updates (part מ״ב §6)
 const CORE = ['./', './index.html', './manifest.json', './privacy_policy.html', './terms_of_use.html',
               './icon-192.png', './icon-512.png', './appnest-assistant.js', './appnest-brain.js', './minisearch.min.js'];

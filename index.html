@@ -70,6 +70,7 @@ button:disabled{cursor:not-allowed;opacity:.5}button,input,select,textarea,[tabi
   border:1px solid var(--gold);color:var(--gold);border-radius:12px;padding:10px 16px;
   font-size:15px;font-weight:600;margin-bottom:14px;min-height:46px;}
 .back{position:sticky;top:calc(8px + env(safe-area-inset-top));z-index:20;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.backrow{position:sticky;top:calc(8px + env(safe-area-inset-top));z-index:20;display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:14px}.backrow .back{position:static;margin-bottom:0}body:has(.appnotice) .backrow{top:78px}
 /* Forms */
 label{display:block;font-size:13px;color:var(--muted);margin:12px 0 6px;}
 input,select,textarea{width:100%;background:#0e0e0e;border:1px solid var(--line);
@@ -209,7 +210,7 @@ const PALETTES = {
 const LANG = {
   he:{
     tag:'מהקול לטקסט', new:'תמלול חדש', mine:'התמלולים שלי', settings:'הגדרות',
-    about:'אודות', guide:'מדריך', back:'חזרה', home:'דף הבית',
+    about:'אודות', guide:'מדריך ושאלות', back:'חזרה', home:'דף הבית',
     // new transcription
     source:'שפת המקור', pickfile:'בחר קובץ אודיו', pickfileV:'בחר אודיו / וידאו',
     pickfile_sub:'בחר קובץ מהטלפון או מהמחשב — האפליקציה תתמלל אותו.', change:'שנה',
@@ -227,11 +228,11 @@ const LANG = {
     discard_draft_q:'למחוק את הטיוטה הנוכחית ולהתחיל תמלול חדש?', replace_draft_q:'הפעולה תחליף את הטיוטה הנוכחית. להמשיך?',
     exp_txt:'ייצוא TXT', exp_srt:'ייצוא SRT', exp_vtt:'ייצוא VTT', share:'שתף',
     improve:'שפר וסכם (AI)', cleanup:'תקן פיסוק', summarize:'סכם', translate:'תרגם לאנגלית',
-    ts_on:'כתוביות עם חותמות זמן', ts_hint:'זמין ב-Gemini / OpenAI whisper-1',
+    ts_on:'כתוביות עם חותמות זמן', ts_hint:'זמין ב-Gemini / Groq / OpenAI whisper-1',
     // providers
     ai_title:'מנוע ותמלול (בינה)', ai_sub:'האפליקציה עובדת חינם עם הקלטה חיה. לתמלול קבצים באיכות גבוהה — חבר מפתח.',
     prov_web:'מיקרופון חי (בדפדפן)', prov_gem:'Gemini (גוגל)', prov_oai:'OpenAI', prov_groq:'Groq (חינם · Whisper)',
-    prov_claude:'Claude (רק שיפור/סיכום)', prov_custom:'Endpoint מותאם', pressAgainExit:'לחץ שוב כדי לצאת', health_keys:'הצפנת מפתחות API', keys_reenter:'לא ניתן היה לפענח את מפתחות ה-API השמורים — יש להזין אותם מחדש בהגדרות המנוע.', revive_models:'אפס דגמים שלא מנסים',
+    prov_claude:'Claude (רק שיפור/סיכום)', prov_custom:'Endpoint מותאם', pressAgainExit:'לחץ שוב כדי לצאת', health_keys:'הצפנת מפתחות API', prep_local:'מכין את האודיו במכשיר…', part_of:'חלק', too_long_local:'הקובץ ארוך מ-60 דקות. לקבצים ארוכים כאלה עדיף Gemini, שמקבל אותם ישירות.', prep_failed:'לא הצלחתי לחלץ את האודיו במכשיר. נסה Gemini, או קובץ אודיו (mp3/m4a/wav).', local_prep_parts:'יוכן במכשיר ויתומלל ב-{n} חלקים', local_prep_one:'האודיו יוכן במכשיר לפני השליחה', dict_title:'מילון תיקונים', dict_hint:'שורה לכל תיקון: המילה השגויה, אחריה =>, ואז המילה הנכונה. מוחל לבד על כל תמלול חדש. לדוגמה:', dict_ex:'גרוק => Groq|משה => מושה', dict_ph:'גרוק => Groq', dict_rules:'כללים', dict_btn:'החל מילון', dict_applied:'המילון הוחל', dict_nochange:'אין מה לתקן לפי המילון', dict_empty:'המילון ריק — הוסף כללים בהגדרות', share_received:'הקובץ ששיתפת מוכן לתמלול', share_none:'לא נמצא קובץ משותף', asst_open:'שאל את העוזר', asst_hint:'אפשר לשאול במילים שלך. על האפליקציה העוזר עונה גם בלי מפתח ובלי אינטרנט; לשאלות חופשיות צריך מפתח AI.', asst_welcome:'היי! אני העוזר של תמלולAI. אפשר לשאול אותי איך לתמלל קובץ, הודעה קולית מוואטסאפ או הקלטה ארוכה, איך משיגים מפתח חינמי ועוד. על האפליקציה אני עונה גם בלי מפתח.', asst_unavailable:'העוזר עוד לא נטען — נסה שוב בעוד רגע', asst_consent:'קודם צריך לאשר את שליחת הטקסט לספק. אשר בחלון שנפתח, והשאלה תישלח שוב.', ask_unsure:'לא בטוח שהבנתי. אולי התכוונת ל:', ask_nomatch_ai:'לא מצאתי תשובה במדריך. לשאלות חופשיות צריך מפתח AI — Groq חינמי ובלי כרטיס אשראי.', credits:'רכיבי קוד פתוח', keys_reenter:'לא ניתן היה לפענח את מפתחות ה-API השמורים — יש להזין אותם מחדש בהגדרות המנוע.', revive_models:'אפס דגמים שלא מנסים',
     key:'מפתח API', model:'מודל', baseurl:'כתובת בסיס', test:'בדוק חיבור', disconnect:'נתק',
     connected:'מחובר', notconn:'לא מחובר', testing:'בודק…', save_key:'שמור',
     howget:'איך משיגים מפתח:', freevid:'סרטון: מפתח Gemini חינמי',
@@ -274,16 +275,16 @@ const LANG = {
     live_note:'הקלטה חיה שולחת אודיו לשירות זיהוי הדיבור של הדפדפן.',
     disc:'הכלי מייצר הערכת תמלול ועלול לטעות. אמת פרטים חשובים. פיצ׳רי הבינה שולחים את האודיו/טקסט לספק שבחרת.',
     // guide
-    g1:'בחר קובץ אודיו (או וידאו ב-Gemini), או הקלט חי.',
+    g1:'בחר קובץ אודיו או וידאו, או הקלט חי. אפשר גם לשתף הודעה קולית מוואטסאפ ישר לאפליקציה.',
     g2:'בחר את שפת המקור — למשל עברית — לדיוק טוב יותר.',
-    g3:'לתמלול קבצים חבר מפתח Gemini החינמי (יש קישור לסרטון). הקלטה חיה עובדת בלי מפתח.',
+    g3:'לתמלול קבצים חבר מפתח חינמי — הכי פשוט Groq (בלי כרטיס אשראי), או Gemini. הקלטה חיה עובדת בלי מפתח.',
     g4:'ערוך את הטקסט, שמור להיסטוריה, וייצא ל-TXT או לכתוביות SRT/VTT.',
     g5:'הכול נשמר על המכשיר בלבד. גבה מדי פעם עם קובץ JSON.',
     skip:'דלג', next:'הבא', done:'סיום',
   },
   en:{
     tag:'From voice to text', new:'New transcription', mine:'My transcripts', settings:'Settings',
-    about:'About', guide:'Guide', back:'Back', home:'Home',
+    about:'About', guide:'Guide & help', back:'Back', home:'Home',
     source:'Source language', pickfile:'Pick audio file', pickfileV:'Pick audio / video',
     pickfile_sub:'Pick a file from your phone or computer — the app will transcribe it.', change:'Change',
     file_needs_key:'Transcribing a file needs an engine with a key (free Gemini / OpenAI).',
@@ -300,10 +301,10 @@ const LANG = {
     discard_draft_q:'Discard the current draft and start a new transcription?', replace_draft_q:'This action will replace the current draft. Continue?',
     exp_txt:'Export TXT', exp_srt:'Export SRT', exp_vtt:'Export VTT', share:'Share',
     improve:'Improve & summarize (AI)', cleanup:'Fix punctuation', summarize:'Summarize', translate:'Translate to English',
-    ts_on:'Subtitles with timestamps', ts_hint:'Available on Gemini / OpenAI whisper-1',
+    ts_on:'Subtitles with timestamps', ts_hint:'Available on Gemini / Groq / OpenAI whisper-1',
     ai_title:'Transcription engine (AI)', ai_sub:'The app is free with live recording. For high-quality file transcription, connect a key.',
     prov_web:'Live microphone (in-browser)', prov_gem:'Gemini (Google)', prov_oai:'OpenAI', prov_groq:'Groq (free · Whisper)',
-    prov_claude:'Claude (improve/summarize only)', prov_custom:'Custom endpoint', pressAgainExit:'Press back again to exit', health_keys:'API key encryption', keys_reenter:'Saved API keys could not be decrypted — please enter them again in engine settings.', revive_models:'Reset skipped models',
+    prov_claude:'Claude (improve/summarize only)', prov_custom:'Custom endpoint', pressAgainExit:'Press back again to exit', health_keys:'API key encryption', prep_local:'Preparing the audio on this device…', part_of:'Part', too_long_local:'The file is longer than 60 minutes. For files that long use Gemini, which takes them directly.', prep_failed:'Could not extract the audio on this device. Try Gemini, or an audio file (mp3/m4a/wav).', local_prep_parts:'Prepared on-device and transcribed in {n} parts', local_prep_one:'Audio is prepared on-device before sending', dict_title:'Correction dictionary', dict_hint:'One fix per line: the wrong word, then =>, then the right word. Applied automatically to every new transcript. For example:', dict_ex:'groc => Groq|timlul ai => TimlulAI', dict_ph:'groc => Groq', dict_rules:'rules', dict_btn:'Apply dictionary', dict_applied:'Dictionary applied', dict_nochange:'Nothing to fix with the dictionary', dict_empty:'The dictionary is empty — add rules in Settings', share_received:'The shared file is ready to transcribe', share_none:'No shared file was found', asst_open:'Ask the assistant', asst_hint:'Ask in your own words. Questions about the app are answered without a key and offline; free-form questions need an AI key.', asst_welcome:'Hi! I\'m the TimlulAI assistant. Ask me how to transcribe a file, a WhatsApp voice note or a long recording, how to get a free key, and more. I answer questions about the app even without a key.', asst_unavailable:'The assistant is still loading — try again in a moment', asst_consent:'First allow sending the text to the provider. Confirm in the window that opened and the question will be sent again.', ask_unsure:'Not sure I understood. Did you mean:', ask_nomatch_ai:'No answer in the guide. Free-form questions need an AI key — Groq is free and needs no credit card.', credits:'Open-source components', keys_reenter:'Saved API keys could not be decrypted — please enter them again in engine settings.', revive_models:'Reset skipped models',
     key:'API key', model:'Model', baseurl:'Base URL', test:'Test connection', disconnect:'Disconnect',
     connected:'Connected', notconn:'Not connected', testing:'Testing…', save_key:'Save',
     howget:'How to get a key:', freevid:'Video: free Gemini key',
@@ -342,9 +343,9 @@ const LANG = {
     nomic:'This browser does not support live recording. Try Chrome, or connect a key for files.',
     live_note:"Live recording sends audio to the browser's speech service.",
     disc:'This tool produces an estimated transcript and can be wrong. Verify important details. AI features send your audio/text to the provider you chose.',
-    g1:'Pick an audio file (or video on Gemini), or record live.',
+    g1:'Pick an audio or video file, or record live. You can also share a WhatsApp voice note straight into the app.',
     g2:'Choose the source language — e.g. Hebrew — for better accuracy.',
-    g3:'For file transcription, connect the free Gemini key (video link included). Live recording needs no key.',
+    g3:'For file transcription connect a free key — Groq is easiest (no credit card), or Gemini. Live recording needs no key.',
     g4:'Edit the text, save to history, and export TXT or SRT/VTT subtitles.',
     g5:'Everything stays on your device only. Back up to a JSON file now and then.',
     skip:'Skip', next:'Next', done:'Done',
@@ -373,7 +374,8 @@ function keysEncrypted(){ return canEncrypt && !KV.secretsFailed; }
 function settingsForStorage(src){ if(!canEncrypt||KV.secretsFailed||KV.needStrip||!src||!src.ai) return src; const c=Object.assign({},src); c.ai=Object.assign({},src.ai,{keys:{}}); return c; }
 function idbSecretPut(name,val){ return new Promise((res,rej)=>{ try{ const tx=KV.db.transaction('secrets','readwrite'),st=tx.objectStore('secrets'); if(val===undefined) st.delete(name); else st.put(val,name); tx.oncomplete=()=>res(); tx.onerror=tx.onabort=()=>rej(tx.error||new Error('secret write')); }catch(e){ rej(e); } }); }
 async function secretCryptoKey(){ if(KV.cryptoKey) return KV.cryptoKey; const k=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']); await idbSecretPut('cryptoKey',k); KV.cryptoKey=k; return k; }
-function saveSecretKeys(keys){ if(!canEncrypt||KV.secretsFailed) return; secretPending={...(keys||{})}; if(!secretBusy) flushSecrets(); }
+function keysJson(keys){ return JSON.stringify(Object.keys(keys||{}).sort().filter(k=>keys[k]).map(k=>[k,String(keys[k])])); }
+function saveSecretKeys(keys){ if(!canEncrypt||KV.secretsFailed) return; if(!KV.needStrip&&keysJson(keys)===KV.lastKeysJson) return; secretPending={...(keys||{})}; if(!secretBusy) flushSecrets(); }
 async function flushSecrets(){
   if(!secretPending){ secretBusy=false; return; }
   const keys=secretPending; secretPending=null; secretBusy=true;
@@ -383,6 +385,7 @@ async function flushSecrets(){
     else{ const ck=await secretCryptoKey(); const iv=crypto.getRandomValues(new Uint8Array(12));
       const data=await crypto.subtle.encrypt({name:'AES-GCM',iv},ck,new TextEncoder().encode(JSON.stringify(clean)));
       await idbSecretPut('apiKeys',{iv,data,v:1}); }
+    KV.lastKeysJson=keysJson(keys);
     if(KV.needStrip){ KV.needStrip=false; save('settings',settingsForStorage(S)); }   // plaintext copy removed only after the encrypted write succeeded
   }catch(e){
     KV.secretsFailed=true; KV.needStrip=false; try{ save('settings',S); }catch(x){}  // never lose the keys: keep them in settings instead
@@ -407,10 +410,12 @@ if(typeof S.wantSpeakers!=='boolean')S.wantSpeakers=false;
 if(!['small','normal','large'].includes(S.readerSize))S.readerSize='normal';
 if(!['compact','comfortable','spacious'].includes(S.readerSpacing))S.readerSpacing='comfortable';
 if(typeof S.highContrast!=='boolean')S.highContrast=false;if(typeof S.reduceMotion!=='boolean')S.reduceMotion=false;
+if(typeof S.dict!=='string')S.dict='';
 // API keys: bring back the decrypted keys; move any legacy plaintext keys into encrypted storage once
 if(!S.ai.keys||typeof S.ai.keys!=='object') S.ai.keys={};
 const legacyPlainKeys=Object.values(S.ai.keys).some(Boolean);
 if(KV.secrets&&typeof KV.secrets==='object') S.ai.keys=Object.assign({},S.ai.keys,KV.secrets);
+KV.lastKeysJson=keysJson(KV.secrets||{});
 if(canEncrypt&&legacyPlainKeys){ KV.needStrip=true; saveSecretKeys(S.ai.keys); }
 // migrate deprecated Gemini model ids (gemini-1.x / 2.x are being shut down)
 if(S.ai.models && /gemini-(1|2)[.\-]/.test(S.ai.models.gem||'')){ delete S.ai.models.gem; save('settings',settingsForStorage(S)); }
@@ -501,10 +506,10 @@ function header(withDot=true){
       <p class="tag">${T('tag')}</p></div>
     </div>
     ${withDot?`<div class="dot ${conn?'on':''}" role="img" aria-label="${conn?T('connected'):T('notconn')}" title="${conn?T('connected'):T('notconn')}"></div>`:''}
-    <button class="iconbtn" onclick="go('about')" title="${T('about')}">ℹ️</button>
+    <button class="iconbtn" onclick="openAssistant()" title="${T('asst_open')}" aria-label="${T('asst_open')}">🪄</button><button class="iconbtn" onclick="go('about')" title="${T('about')}">ℹ️</button>
   </div>`;
 }
-function backBtn(){ return `<button class="back" onclick="go('home')">→ ${T('home')}</button>`; }
+function backBtn(){ return `<div class="backrow"><button class="back" onclick="go('home')">→ ${T('home')}</button><button class="iconbtn" onclick="openAssistant()" title="${T('asst_open')}" aria-label="${T('asst_open')}">🪄</button></div>`; }
 
 function render(){
   const app=document.getElementById('app');
@@ -561,6 +566,10 @@ let pickedFile=null,pickedMediaUrl='',pickedDuration=0,resultUndoText=null,notes
 let fileRecorder=null,fileRecStream=null,fileRecChunks=[],fileRecDiscard=false,fileRecAttempt=0,fileRecTimer=null,fileRecStartedAt=0,fileRecElapsedMs=0,fileRecAudioCtx=null,fileRecMeterFrame=null,fileRecPeak=0,fileRecMeterAvailable=false,lastRecordedFile=null;
 const GEM_INLINE_LIMIT=13*1048576;
 const FILE_LIMITS={gem:500*1048576,oai:25*1048576,groq:25*1048576,custom:100*1048576};
+/* local audio prep (parts ד׳/ו׳ — the browser's own decoder before WASM): for Groq / OpenAI / custom,
+   video becomes audio and long files are split into 10-minute WAV parts transcribed one after another */
+const PREP_ENGINES=['groq','oai','custom'], CHUNK_SECONDS=600, PREP_MAX_SECONDS=3600, PREP_MAX_BYTES=500*1048576;
+FILE_LIMITS.prep=PREP_MAX_BYTES;
 function fileFingerprint(f){return `${f.name}|${f.size}|${f.lastModified||0}`;}
 const savedBatchQueue=load('batchQueue',[]);let batchQueue=(Array.isArray(savedBatchQueue)?savedBatchQueue:[]).slice(0,500).map(j=>({...j,file:null,status:j.status==='completed'?'completed':'needs_file'})),batchRunning=false,batchStop=false;
 function persistBatchQueue(){save('batchQueue',batchQueue.map(({file,...j})=>j));}
@@ -576,7 +585,8 @@ function fileEngine(){ // which engine will handle a picked file
 }
 function fileLimitMB(engine){ return Math.round((FILE_LIMITS[engine]||0)/1048576); }
 function mediaTime(seconds){if(!Number.isFinite(seconds)||seconds<=0)return '—';const m=Math.floor(seconds/60),s=Math.floor(seconds%60);return `${m}:${String(s).padStart(2,'0')}`;}
-function pickedFileInfo(){if(!pickedFile)return '';return `✓ ${pickedFile.name} · ${T('file_size')}: ${(pickedFile.size/1048576).toFixed(1)} MB · ${T('duration')}: ${mediaTime(pickedDuration)}`;}
+function prepPartsText(d){const n=Math.max(1,Math.ceil((d||0)/(CHUNK_SECONDS*1.1)));return n>1?T('local_prep_parts').replace('{n}',n):T('local_prep_one');}
+function pickedFileInfo(){if(!pickedFile)return '';const eng=fileEngine(),prep=needsLocalPrep(pickedFile,eng)&&canLocalPrep();return `✓ ${pickedFile.name} · ${T('file_size')}: ${(pickedFile.size/1048576).toFixed(1)} MB · ${T('duration')}: ${mediaTime(pickedDuration)}${prep?' · 🛠️ '+prepPartsText(pickedDuration):''}`;}
 function inspectPickedFile(file,info){
   if(pickedMediaUrl)URL.revokeObjectURL(pickedMediaUrl);pickedMediaUrl=URL.createObjectURL(file);pickedDuration=0;if(info)info.textContent=pickedFileInfo();
   const media=document.createElement((file.type||'').startsWith('video/')?'video':'audio');media.preload='metadata';media.src=pickedMediaUrl;
@@ -640,7 +650,7 @@ window.addEventListener('beforeunload',e=>{if(activeController||urlController||(
 window.addEventListener('pagehide',()=>clearGeminiRetryUpload());
 function clearGeminiRetryUpload(expected=null){const c=geminiRetryUpload;if(!c||(expected&&c!==expected))return;geminiRetryUpload=null;if(c.timer)clearTimeout(c.timer);fetch(`https://generativelanguage.googleapis.com/v1beta/${c.resource.name}`,{method:'DELETE',keepalive:true,headers:{'x-goog-api-key':c.key}}).catch(()=>{});}
 function holdGeminiRetryUpload(c){if(c.timer)clearTimeout(c.timer);c.timer=setTimeout(()=>clearGeminiRetryUpload(c),10*60*1000);}
-function setTranscriptionPhase(text){const e=document.getElementById('transcriptionPhase');if(e)e.textContent=text;}
+let phasePrefix='';function setTranscriptionPhase(text){const e=document.getElementById('transcriptionPhase');if(e)e.textContent=(phasePrefix?phasePrefix+' · ':'')+text;}
 function startElapsedTimer(){transcriptionStartedAt=Date.now();if(elapsedTimer)clearInterval(elapsedTimer);elapsedTimer=setInterval(()=>{const e=document.getElementById('transcriptionElapsed');if(e)e.textContent=`${T('elapsed')}: ${Math.floor((Date.now()-transcriptionStartedAt)/1000)}s`;},1000);}
 function stopElapsedTimer(){if(elapsedTimer)clearInterval(elapsedTimer);elapsedTimer=null;}
 async function loadDirectMediaUrl(){
@@ -681,6 +691,7 @@ async function importTranscriptFile(file,force=false){
 }
 function friendlyError(err){
   if(err&&err.gkey) return T('bad_key');
+  if(err&&typeof err.code==='string'&&LANG.en[err.code]) return T(err.code);
   const m=(err&&err.message||String(err)).toLowerCase();
   if((err&&err.name==='AbortError')||/abort/.test(m)) return abortReason==='timeout'?T('timed_out'):T('cancelled');
   if(/\b(401|403)\b|api.?key|unauthor|permission/.test(m)) return T('bad_key');
@@ -692,7 +703,7 @@ function friendlyError(err){
 }
 function viewNew(){
   const eng=fileEngine();
-  const acceptVideo = (eng==='gem');
+  const acceptVideo = (eng==='gem') || (!!eng && canLocalPrep());
   const engName = { gem:'Gemini', oai:'OpenAI', groq:'Groq', custom:T('prov_custom') }[eng] || '—';
   return backBtn()+`
   <div class="card">
@@ -816,7 +827,7 @@ function toggleLive(force=false,resume=false){
     let interim='';
     for(let i=e.resultIndex;i<e.results.length;i++){
       const t=e.results[i][0].transcript;
-      if(e.results[i].isFinal) liveFinalText+=t+' '; else interim+=t;
+      if(e.results[i].isFinal) addLiveFinal(t); else interim+=t;
     }
     showLiveResult(liveFinalText, interim);
   };
@@ -830,7 +841,16 @@ function toggleLive(force=false,resume=false){
   btn.classList.remove('gold'); btn.classList.add('danger');
   btn.disabled=false;if(pauseBtn){pauseBtn.disabled=false;pauseBtn.style.opacity='';pauseBtn.textContent=`⏸ ${T('pause_rec')}`;}
 }
+let liveLastFinal='';
+function addLiveFinal(t){ const tt=String(t||'').trim(); if(!tt) return;
+  // Android Chrome can resend a growing final result ("לקנות", "לקנות חלב") — keep only the longest
+  if(liveLastFinal&&liveFinalText.endsWith(liveLastFinal+' ')){
+    if(tt.startsWith(liveLastFinal)){ liveFinalText=liveFinalText.slice(0,liveFinalText.length-liveLastFinal.length-1)+tt+' '; liveLastFinal=tt; return; }
+    if(liveLastFinal.startsWith(tt)) return;
+  }
+  liveFinalText+=tt+' '; liveLastFinal=tt; }
 function showLiveResult(final, interim){
+  final=applyDict(final);
   current={ text:final.trim(), segments:null, lang:document.getElementById('srcLang').value, at:Date.now(), live:true, dirty:true };
   persistDraft();
   const wa=document.getElementById('workArea');
@@ -842,7 +862,7 @@ function showLiveResult(final, interim){
 function addBatchFiles(files){for(const file of files){const fp=fileFingerprint(file),existing=batchQueue.find(j=>j.fingerprint===fp);if(existing&&existing.status==='needs_file'){existing.file=file;existing.status='queued';existing.error='';continue;}if(existing||transcripts.some(t=>t.sourceFingerprint===fp)){toast(T('duplicate_file'));continue;}batchQueue.push({id:Date.now()+Math.random().toString(36).slice(2,7),name:file.name,size:file.size,lastModified:file.lastModified||0,type:file.type||'',fingerprint:fp,status:'queued',error:'',file});}persistBatchQueue();renderBatchQueue();}
 function renderBatchQueue(){const root=document.getElementById('batchList');if(!root)return;const total=batchQueue.reduce((n,j)=>n+(j.size||0),0),counts=batchQueue.reduce((a,j)=>(a[j.status]=(a[j.status]||0)+1,a),{});root.innerHTML=`<p class="hint">${T('batch_summary')}: ${batchQueue.length} · ${formatBytes(total)} ${Object.entries(counts).map(([k,v])=>` · ${T(k)}: ${v}`).join('')}</p>${batchQueue.map(j=>`<div class="statusrow"><span>${j.status==='processing'?'⏳':j.status==='completed'?'✅':j.status==='failed'?'❌':j.status==='needs_file'?'📎':'⏸️'} ${esc(j.name)} · ${formatBytes(j.size)}</span><span class="statusvalue">${esc(T(j.status))}${j.error?` · ${esc(j.error)}`:''}</span></div>`).join('')}`;const start=document.getElementById('batchStart');if(start)start.disabled=batchRunning;}
 async function startBatchQueue(consented=false){if(batchRunning||activeController)return;if(navigator.onLine===false){toast(T('offline_banner'));return;}const p=fileEngine(),batchLang=document.getElementById('srcLang')?.value||S.lang;if(!p){toast(T('file_needs_key'));go('ai');return;}if(!S.ai.keys[p]&&p!=='custom'){toast(T('need_key'));go('ai');return;}if(!consented&&!ensureProviderConsent(p,'audio',()=>startBatchQueue(true)))return;batchRunning=true;batchStop=false;renderBatchQueue();
-  for(const job of batchQueue){if(batchStop)break;if(job.status!=='queued'||!job.file)continue;if(!fileTypeOK(job.file,p)||FILE_LIMITS[p]&&job.file.size>FILE_LIMITS[p]){job.status='failed';job.error=T(FILE_LIMITS[p]&&job.file.size>FILE_LIMITS[p]?'file_too_large':'bad_type');persistBatchQueue();renderBatchQueue();continue;}job.status='processing';job.error='';persistBatchQueue();renderBatchQueue();const signal=beginRequest(p==='gem'&&job.file.size>GEM_INLINE_LIMIT?1200000:180000);acquireWakeLock();try{let res;if(p==='gem')res=await transcribeGemini(job.file,batchLang,S.wantTs,S.wantSpeakers,signal);else if(p==='oai')res=await transcribeOpenAI(job.file,batchLang,S.wantTs,signal);else if(p==='groq')res=await transcribeGroq(job.file,batchLang,S.wantTs,signal);else res=await transcribeCustom(job.file,batchLang,signal);const item={id:Date.now()+Math.random().toString(36).slice(2,7),title:job.name.replace(/\.[^.]+$/,''),text:(res.text||'').trim(),segments:res.segments||null,lang:batchLang,at:Date.now(),live:false,name:job.name,course:'',notes:'',favorite:false,sourceFingerprint:job.fingerprint};transcripts.unshift(item);if(!persistTr())throw new Error('storage');job.status='completed';job.file=null;}catch(e){if(e.name==='AbortError'&&batchStop){job.status='queued';job.error='';}else{job.status='failed';job.error=friendlyError(e);logDiagnostic('batch_transcription_failed',e);}}finally{finishRequest();releaseWakeLock();persistBatchQueue();renderBatchQueue();}}
+  for(const job of batchQueue){if(batchStop)break;if(job.status!=='queued'||!job.file)continue;{const acc=fileAcceptable(job.file,p);if(acc!=='ok'){job.status='failed';job.error=T(acc==='too_large'?'file_too_large':'bad_type');persistBatchQueue();renderBatchQueue();continue;}}job.status='processing';job.error='';persistBatchQueue();renderBatchQueue();const signal=beginRequest(needsLocalPrep(job.file,p)?3600000:(p==='gem'&&job.file.size>GEM_INLINE_LIMIT?1200000:180000));acquireWakeLock();try{let res=await transcribeWith(p,job.file,batchLang,signal);const item={id:Date.now()+Math.random().toString(36).slice(2,7),title:job.name.replace(/\.[^.]+$/,''),text:(res.text||'').trim(),segments:res.segments||null,lang:batchLang,at:Date.now(),live:false,name:job.name,course:'',notes:'',favorite:false,sourceFingerprint:job.fingerprint};transcripts.unshift(item);if(!persistTr())throw new Error('storage');job.status='completed';job.file=null;}catch(e){if(e.name==='AbortError'&&batchStop){job.status='queued';job.error='';}else{job.status='failed';job.error=friendlyError(e);logDiagnostic('batch_transcription_failed',e);}}finally{finishRequest();releaseWakeLock();persistBatchQueue();renderBatchQueue();}}
   batchRunning=false;renderBatchQueue();toast(T('batch_finished'));
 }
 async function runTranscription(force=false){
@@ -854,12 +874,13 @@ async function runTranscription(force=false){
   if(!force&&current&&current.dirty&&current.text){ confirmBox(T('replace_draft_q'),()=>runTranscription(true),T('transcribe')); return; }
   const p=fileEngine();
   if(!p){ toast(T('file_needs_key')); go('ai'); return; }
-  if(!fileTypeOK(pickedFile,p)){ toast(T('bad_type')); return; }
-  if(FILE_LIMITS[p]&&pickedFile.size>FILE_LIMITS[p]){ toast(T('file_too_large')+` (${fileLimitMB(p)} MB)`); return; }
+  const acc=fileAcceptable(pickedFile,p);
+  if(acc==='bad_type'){ toast(T('bad_type')); return; }
+  if(acc==='too_large'){ toast(T('file_too_large')+` (${fileLimitMB(needsLocalPrep(pickedFile,p)?'prep':p)} MB)`); return; }
   if(!S.ai.keys[p] && p!=='custom'){ toast(T('need_key')); go('ai'); return; }
   if(!ensureProviderConsent(p,'audio',()=>runTranscription(true))) return;
 
-  const signal=beginRequest(p==='gem'&&pickedFile.size>GEM_INLINE_LIMIT?1200000:180000);
+  const signal=beginRequest(needsLocalPrep(pickedFile,p)?3600000:(p==='gem'&&pickedFile.size>GEM_INLINE_LIMIT?1200000:180000));
   const goButton=document.getElementById('goBtn'); if(goButton) goButton.disabled=true;
   wa.setAttribute('aria-busy','true');
   wa.innerHTML=`<div class="card"><div class="h2">${T('transcribing')}</div><p class="hint" id="transcriptionPhase">${T('preparing_file')}</p><p class="hint" id="transcriptionElapsed">${T('elapsed')}: 0s</p><p class="hint" id="wakeStatus"></p><div class="progress"><i></i></div>
@@ -869,10 +890,7 @@ async function runTranscription(force=false){
   document.getElementById('cancelTrans').onclick=cancelRequest;
   try{
     let res;
-    if(p==='gem') res=await transcribeGemini(pickedFile, srcLang, S.wantTs,S.wantSpeakers,signal);
-    else if(p==='oai') res=await transcribeOpenAI(pickedFile, srcLang, S.wantTs,signal);
-    else if(p==='groq') res=await transcribeGroq(pickedFile, srcLang, S.wantTs,signal);
-    else if(p==='custom') res=await transcribeCustom(pickedFile, srcLang,signal);
+    res=await transcribeWith(p,pickedFile,srcLang,signal);
     resultUndoText=null;notesUndoText=null;
     current={ text:res.text.trim(), segments:res.segments||null, lang:srcLang, at:Date.now(), live:false, name:pickedFile.name, dirty:true };
     persistDraft();
@@ -887,16 +905,17 @@ async function runTranscription(force=false){
 }
 
 /* ---------- result card ---------- */
-function editorToolsHtml(p){return `<details class="card"><summary><b>🛠️ ${T('editor_tools')}</b></summary><label>${T('find_text')}</label><input id="${p}Find"><label>${T('replace_with')}</label><input id="${p}Replace"><div class="row" style="margin-top:9px"><button class="btn sm" id="${p}FindNext">🔎 ${T('find_next')}</button><button class="btn sm" id="${p}ReplaceOne">${T('replace_one')}</button><button class="btn sm" id="${p}ReplaceAll">${T('replace_all')}</button></div><button class="btn sm ghost" id="${p}Clean" style="margin-top:8px">🧹 ${T('clean_local')}</button><div class="h2" style="margin-top:14px">🔖 ${T('bookmarks')}</div><div class="row"><button class="btn sm" id="${p}AddBookmark">＋ ${T('add_bookmark')}</button><button class="btn sm ghost" id="${p}ReadingPos">↩️ ${T('reading_position')}</button></div><div id="${p}BookmarkList"></div></details>`;}
+function editorToolsHtml(p){return `<details class="card"><summary><b>🛠️ ${T('editor_tools')}</b></summary><label>${T('find_text')}</label><input id="${p}Find"><label>${T('replace_with')}</label><input id="${p}Replace"><div class="row" style="margin-top:9px"><button class="btn sm" id="${p}FindNext">🔎 ${T('find_next')}</button><button class="btn sm" id="${p}ReplaceOne">${T('replace_one')}</button><button class="btn sm" id="${p}ReplaceAll">${T('replace_all')}</button></div><button class="btn sm ghost" id="${p}Clean" style="margin-top:8px">🧹 ${T('clean_local')}</button> <button class="btn sm ghost" id="${p}Dict" style="margin-top:8px">📖 ${T('dict_btn')}</button><div class="h2" style="margin-top:14px">🔖 ${T('bookmarks')}</div><div class="row"><button class="btn sm" id="${p}AddBookmark">＋ ${T('add_bookmark')}</button><button class="btn sm ghost" id="${p}ReadingPos">↩️ ${T('reading_position')}</button></div><div id="${p}BookmarkList"></div></details>`;}
 function wireEditorTools(p,ta,target,onChange){target.bookmarks=Array.isArray(target.bookmarks)?target.bookmarks:[];target.readingPosition=Math.min(Number(target.readingPosition)||0,ta.value.length);const find=document.getElementById(p+'Find'),replace=document.getElementById(p+'Replace');
   const changed=()=>{onChange&&onChange();};const findNext=()=>{const q=find.value;if(!q)return false;const hay=ta.value.toLocaleLowerCase(),needle=q.toLocaleLowerCase();let at=hay.indexOf(needle,ta.selectionEnd);if(at<0)at=hay.indexOf(needle);if(at<0){toast(T('no_match'));return false;}ta.focus();ta.setSelectionRange(at,at+q.length);target.readingPosition=at;return true;};
   document.getElementById(p+'FindNext').onclick=findNext;document.getElementById(p+'ReplaceOne').onclick=()=>{const q=find.value,selected=ta.value.slice(ta.selectionStart,ta.selectionEnd);if(!q)return;if(selected.toLocaleLowerCase()!==q.toLocaleLowerCase()&&!findNext())return;const start=ta.selectionStart;ta.setRangeText(replace.value,ta.selectionStart,ta.selectionEnd,'end');target.readingPosition=start+replace.value.length;ta.dispatchEvent(new Event('input'));changed();};
   document.getElementById(p+'ReplaceAll').onclick=()=>{const q=find.value;if(!q)return;const re=new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi'),matches=ta.value.match(re),count=matches?matches.length:0;if(!count){toast(T('no_match'));return;}ta.value=ta.value.replace(re,()=>replace.value);ta.dispatchEvent(new Event('input'));changed();toast(`${count} ${T('replacements')}`);};
+  document.getElementById(p+'Dict').onclick=()=>{const v=applyDict(ta.value);if(v===ta.value){toast(T(dictRules().length?'dict_nochange':'dict_empty'));return;}ta.value=v;ta.dispatchEvent(new Event('input'));changed();toast(T('dict_applied'));};
   document.getElementById(p+'Clean').onclick=()=>{ta.value=ta.value.replace(/[^\S\r\n]+/g,' ').replace(/ *\n */g,'\n').replace(/\n{3,}/g,'\n\n').trim();ta.dispatchEvent(new Event('input'));changed();toast(T('cleaned_local'));};
   const renderMarks=()=>{const root=document.getElementById(p+'BookmarkList');root.innerHTML=target.bookmarks.length?target.bookmarks.map((b,i)=>`<div class="statusrow"><button class="btn sm ghost" data-jump="${i}">🔖 ${esc(b.label)}</button><button class="iconbtn" data-remove="${i}" title="${T('remove_bookmark')}">✕</button></div>`).join(''):`<p class="hint">${T('no_versions')}</p>`;root.querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>{const mark=target.bookmarks[Number(b.dataset.jump)];ta.focus();ta.setSelectionRange(Math.min(mark.pos,ta.value.length),Math.min(mark.pos,ta.value.length));target.readingPosition=mark.pos;});root.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{target.bookmarks.splice(Number(b.dataset.remove),1);changed();renderMarks();});};
   document.getElementById(p+'AddBookmark').onclick=()=>{const pos=ta.selectionStart,label=ta.value.slice(Math.max(0,pos-18),Math.min(ta.value.length,pos+42)).replace(/\s+/g,' ').trim()||T('bookmarks');target.bookmarks.push({pos,label:label.slice(0,80),at:Date.now()});target.bookmarks=target.bookmarks.slice(-50);changed();renderMarks();toast(T('bookmark_added'));};document.getElementById(p+'ReadingPos').onclick=()=>{const pos=Math.min(target.readingPosition||0,ta.value.length);ta.focus();ta.setSelectionRange(pos,pos);};['keyup','click','select'].forEach(ev=>ta.addEventListener(ev,()=>{target.readingPosition=ta.selectionStart;}));ta.addEventListener('blur',changed);renderMarks();}
 function resultCard(text){
-  const canImprove = S.ai.provider!=='web' || S.ai.keys.gem||S.ai.keys.oai||S.ai.keys.claude;
+  const canImprove = !!chatProvider();
   const timedSegments=current&&Array.isArray(current.segments)?current.segments.filter(s=>Number.isFinite(Number(s.start))&&Number(s.end)>Number(s.start)):[];
   return `<div class="card">
     <div class="h2">${T('result')}</div>
@@ -1105,6 +1124,63 @@ async function transcribeOpenAI(file, lang, wantTs,signal){
   return { text:data.text||'', segments:null };
 }
 
+/* ---------- local audio prep ---------- */
+function isVideoFile(f){ const t=(f&&f.type||'').toLowerCase(),n=(f&&f.name||'').toLowerCase(); if(t.startsWith('video/')) return true; if(t.startsWith('audio/')) return false; return /\.(mp4|mov|mkv|avi|m4v|3gp|webm)$/i.test(n); }
+function needsLocalPrep(f,p){ if(!f||!PREP_ENGINES.includes(p)) return false; return isVideoFile(f) || (fileTypeOK(f,p) && !!FILE_LIMITS[p] && f.size>FILE_LIMITS[p]); }
+function canLocalPrep(){ return !!(window.AudioContext||window.webkitAudioContext); }
+function fileAcceptable(f,p){ if(needsLocalPrep(f,p)&&canLocalPrep()) return f.size<=PREP_MAX_BYTES?'ok':'too_large'; if(!fileTypeOK(f,p)) return 'bad_type'; if(FILE_LIMITS[p]&&f.size>FILE_LIMITS[p]) return 'too_large'; return 'ok'; }
+function codedError(code){ const e=new Error(code); e.code=code; return e; }
+function mediaDuration(file){ return new Promise(res=>{ let url=''; try{ url=URL.createObjectURL(file); const m=document.createElement(isVideoFile(file)?'video':'audio'); m.preload='metadata';
+  const done=v=>{ clearTimeout(t); try{URL.revokeObjectURL(url);}catch(e){} res(v); }; const t=setTimeout(()=>done(0),8000);
+  m.onloadedmetadata=()=>done(Number.isFinite(m.duration)?m.duration:0); m.onerror=()=>done(0); m.src=url; }catch(e){ res(0); } }); }
+function resampleLinear(x,from,to){ if(from===to) return x; const n=Math.floor(x.length*to/from), y=new Float32Array(n), r=from/to; for(let i=0;i<n;i++){ const p=i*r, j=Math.floor(p), f=p-j; y[i]=(x[j]||0)*(1-f)+(x[j+1]||0)*f; } return y; }
+async function decodeTo16kMono(file){ const AC=window.AudioContext||window.webkitAudioContext; let ac; try{ ac=new AC({sampleRate:16000}); }catch(e){ ac=new AC(); }
+  try{ const buf=await ac.decodeAudioData(await file.arrayBuffer()), ch=buf.numberOfChannels, len=buf.length; let mono;
+    if(ch===1) mono=buf.getChannelData(0); else { mono=new Float32Array(len); for(let c=0;c<ch;c++){ const d=buf.getChannelData(c); for(let i=0;i<len;i++) mono[i]+=d[i]/ch; } }
+    return resampleLinear(mono,buf.sampleRate,16000); }
+  finally{ try{ ac.close(); }catch(e){} } }
+function quietCut(x,target,sr){ const win=8*sr, frame=Math.floor(sr/4); let best=target, bestE=Infinity; const lo=Math.max(frame,target-win), hi=Math.min(x.length-frame,target+win);
+  for(let s=lo;s<=hi;s+=frame){ let e=0; for(let i=s;i<s+frame;i++) e+=x[i]*x[i]; if(e<bestE){ bestE=e; best=s+Math.floor(frame/2); } } return best; }
+function wavChunk(x,start,end,sr){ const n=end-start, b=new ArrayBuffer(44+n*2), v=new DataView(b), w=(o,t)=>{ for(let i=0;i<t.length;i++) v.setUint8(o+i,t.charCodeAt(i)); };
+  w(0,'RIFF'); v.setUint32(4,36+n*2,true); w(8,'WAVE'); w(12,'fmt '); v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,1,true); v.setUint32(24,sr,true); v.setUint32(28,sr*2,true); v.setUint16(32,2,true); v.setUint16(34,16,true); w(36,'data'); v.setUint32(40,n*2,true);
+  let o=44; for(let i=start;i<end;i++,o+=2){ const q=Math.max(-1,Math.min(1,x[i])); v.setInt16(o,q<0?q*0x8000:q*0x7fff,true); } return new Blob([b],{type:'audio/wav'}); }
+async function transcribeChunked(p,file,lang,signal){
+  setTranscriptionPhase(T('prep_local'));
+  const dur=await mediaDuration(file); if(dur>PREP_MAX_SECONDS) throw codedError('too_long_local');
+  let x; try{ x=await decodeTo16kMono(file); }catch(e){ logDiagnostic('local_prep_failed',e); throw codedError('prep_failed'); }
+  if(signal&&signal.aborted) throw new DOMException('Aborted','AbortError');
+  const SR=16000; if(!x||!x.length) throw codedError('prep_failed'); if(x.length/SR>PREP_MAX_SECONDS) throw codedError('too_long_local');
+  const cuts=[0]; let pos=0; while(x.length-pos>CHUNK_SECONDS*SR*1.1){ pos=quietCut(x,pos+CHUNK_SECONDS*SR,SR); cuts.push(pos); } cuts.push(x.length);
+  const parts=cuts.length-1, texts=[], segs=[]; let anySegs=false;
+  try{
+    for(let i=0;i<parts;i++){
+      if(signal&&signal.aborted) throw new DOMException('Aborted','AbortError');
+      phasePrefix=parts>1?`${T('part_of')} ${i+1}/${parts}`:''; setTranscriptionPhase(T('sending_provider'));
+      const f=new File([wavChunk(x,cuts[i],cuts[i+1],SR)],`part-${i+1}.wav`,{type:'audio/wav'});
+      const r=await transcribeDirect(p,f,lang,signal), off=cuts[i]/SR;
+      if(r.text&&r.text.trim()) texts.push(r.text.trim());
+      if(Array.isArray(r.segments)&&r.segments.length){ anySegs=true; r.segments.forEach(sg=>segs.push({...sg,start:(+sg.start||0)+off,end:(+sg.end||0)+off})); }
+    }
+  }finally{ phasePrefix=''; }
+  return {text:texts.join('\n'),segments:anySegs?segs:null};
+}
+function transcribeDirect(p,file,lang,signal){ if(p==='oai') return transcribeOpenAI(file,lang,S.wantTs,signal); if(p==='groq') return transcribeGroq(file,lang,S.wantTs,signal); return transcribeCustom(file,lang,signal); }
+async function transcribeWith(p,file,lang,signal){ let r;
+  if(p==='gem') r=await transcribeGemini(file,lang,S.wantTs,S.wantSpeakers,signal);
+  else if(needsLocalPrep(file,p)&&canLocalPrep()) r=await transcribeChunked(p,file,lang,signal);
+  else r=await transcribeDirect(p,file,lang,signal);
+  return applyDictToResult(r); }
+
+/* ---------- correction dictionary (part מ״ח §1): "wrong => right", Hebrew-prefix aware ---------- */
+function dictRules(){ return String(S.dict||'').split(/\r?\n/).map(l=>{ const i=l.indexOf('=>'); return i<0?null:{from:l.slice(0,i).trim(),to:l.slice(i+2).trim()}; }).filter(r=>r&&r.from).slice(0,500); }
+function escRe(t){ return t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'); }
+function applyDict(text){ if(!text) return text; let out=String(text);
+  for(const r of dictRules()){ const he=/^[֐-׿]/.test(r.from)&&r.from.length>=3;
+    const re=new RegExp('(^|[^\\p{L}\\p{N}])('+(he?'[והבלמשכ]{0,2}':'')+')'+escRe(r.from)+'(?![\\p{L}\\p{N}])','giu');
+    out=out.replace(re,(m,pre,pfx)=>pre+pfx+r.to); }
+  return out; }
+function applyDictToResult(r){ if(!r||!dictRules().length) return r; return {...r,text:applyDict(r.text),segments:Array.isArray(r.segments)?r.segments.map(sg=>({...sg,text:applyDict(sg.text)})):r.segments}; }
+
 async function transcribeGroq(file, lang, wantTs, signal){
   const key=S.ai.keys.groq;
   const model=S.ai.models.groq||'whisper-large-v3-turbo';
@@ -1155,7 +1231,7 @@ function renderSegmentEditor(){const x=segmentEditSession;if(!x)return;modal(`<d
 /* ---------- assistant (cleanup / summary / translate) uses chat models ---------- */
 function setStudyBusy(busy){document.querySelectorAll('[data-study]').forEach(b=>b.disabled=busy);const e=document.getElementById('studyStatus');if(e)e.textContent=busy?T('creating_study'):'';}
 async function studyAssist(kind,ta,notes){
-  if(studyAssistRunning)return;const text=ta.value.trim();if(!text)return;const prov=S.ai.keys.claude?'claude':S.ai.keys.oai?'oai':S.ai.keys.gem?'gem':null;if(!prov){toast(T('need_key'));return;}if(!ensureProviderConsent(prov,'text',()=>studyAssist(kind,ta,notes)))return;
+  if(studyAssistRunning)return;const text=ta.value.trim();if(!text)return;const prov=chatProvider();if(!prov){toast(T('need_key'));return;}if(!ensureProviderConsent(prov,'text',()=>studyAssist(kind,ta,notes)))return;
   const prompts={summary:'Create a concise study summary in the SAME language as the transcript. Use clear headings and bullet points. Return only the study notes:\n\n',points:'Extract the most important facts, arguments, definitions and conclusions in the SAME language as the transcript. Use concise bullet points. Return only the key points:\n\n',questions:'Create useful review questions with short answers based only on the transcript, in the SAME language as the transcript. Return only the questions and answers:\n\n',glossary:'Create a glossary of important terms from the transcript, each with a short explanation, in the SAME language as the transcript. Return only the glossary:\n\n'};
   const headings={summary:T('study_summary'),points:T('key_points'),questions:T('review_questions'),glossary:T('glossary')};studyAssistRunning=true;setStudyBusy(true);
   try{const out=(await callChat(prov,prompts[kind]+text)).trim();if(!out)throw new Error('empty');notesUndoText=notes.value;notes.value=(notes.value.trim()?notes.value.trim()+'\n\n':'')+`## ${headings[kind]}\n${out}`;notes.dispatchEvent(new Event('input'));const undo=document.getElementById('undoNotes');if(undo){undo.disabled=false;undo.style.opacity='';}}
@@ -1163,7 +1239,7 @@ async function studyAssist(kind,ta,notes){
 }
 async function assist(kind, ta){
   const text=ta.value.trim(); if(!text){ return; }
-  const prov = S.ai.keys.claude?'claude': S.ai.keys.oai?'oai': S.ai.keys.gem?'gem': null;
+  const prov = chatProvider();
   if(!prov){ toast(T('need_key')); return; }
   if(!ensureProviderConsent(prov,'text',()=>assist(kind,ta))) return;
   const prompts={
@@ -1184,16 +1260,44 @@ async function assist(kind, ta){
     if(current){ current.text=ta.value; current.dirty=true; persistDraft(); }
   }catch(err){logDiagnostic('text_ai_failed',err);toast(T('err')); }
 }
+const CLAUDE_FALLBACKS=['claude-haiku-5-5','claude-sonnet-5-5','claude-haiku-4-5-20251001'];
+const GROQ_CHAT_PREF=[/gpt-oss-120b/,/llama-3\.3-70b/,/llama-4/,/qwen/,/kimi/,/gpt-oss/,/llama/];
+async function groqChatModel(force,exclude){
+  try{ const c=JSON.parse(localStorage.getItem('appnest_groq_chatmodel')||'null'); if(!force&&c&&c.m&&Date.now()-c.at<86400000) return c.m; }catch(e){}
+  let ids=[]; try{ const r=await fetch('https://api.groq.com/openai/v1/models',{headers:{'Authorization':'Bearer '+S.ai.keys.groq}});
+    if(r.ok){ const d=await r.json(); ids=(d.data||[]).filter(m=>m.active!==false).map(m=>m.id).filter(id=>id!==exclude&&!/whisper|guard|tts|playai|orpheus|distil|compound|safeguard/i.test(id)); } }catch(e){}
+  let m=null; for(const re of GROQ_CHAT_PREF){ m=ids.find(id=>re.test(id)); if(m) break; }
+  m=m||ids[0]||'llama-3.3-70b-versatile';
+  try{ localStorage.setItem('appnest_groq_chatmodel',JSON.stringify({m,at:Date.now()})); }catch(e){}
+  return m; }
+function stripThink(t){ return String(t||'').replace(/<think>[\s\S]*?<\/think>/g,'').trim(); }
+function chatProvider(){ return S.ai.keys.claude?'claude':S.ai.keys.oai?'oai':S.ai.keys.gem?'gem':S.ai.keys.groq?'groq':null; }
 async function callChat(prov, userText){
   if(navigator.onLine===false){logDiagnostic('ai_offline');throw new Error('offline');}
   if(prov==='claude'){
-    const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',
-      headers:{'Content-Type':'application/json','x-api-key':S.ai.keys.claude,
-        'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
-      body:JSON.stringify({model:S.ai.models.claude||'claude-haiku-4-5-20251001',max_tokens:2000,
-        messages:[{role:'user',content:userText}]})});
-    if(!r.ok) throw new Error('Claude '+r.status);
-    const d=await r.json(); return (d.content||[]).map(c=>c.text||'').join('\n');
+    const list=[...new Set([S.ai.models.claude||CLAUDE_FALLBACKS[0],...CLAUDE_FALLBACKS])]; let lastErr;
+    for(const model of list){
+      const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',
+        headers:{'Content-Type':'application/json','x-api-key':S.ai.keys.claude,
+          'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+        body:JSON.stringify({model,max_tokens:2000,messages:[{role:'user',content:userText}]})});
+      if(r.ok){ const d=await r.json(); return (d.content||[]).map(c=>c.text||'').join('\n'); }
+      lastErr=new Error('Claude '+r.status); if(![400,404,429,500,503,529].includes(r.status)) throw lastErr;
+    }
+    throw lastErr||new Error('Claude unavailable');
+  }
+  if(prov==='groq'){
+    let failed='';
+    for(let attempt=0;attempt<2;attempt++){
+      const model=await groqChatModel(attempt>0,failed);
+      const r=await fetch('https://api.groq.com/openai/v1/chat/completions',{method:'POST',
+        headers:{'Content-Type':'application/json','Authorization':'Bearer '+S.ai.keys.groq},
+        body:JSON.stringify({model,messages:[{role:'user',content:userText}],max_tokens:4000})});
+      if(r.ok){ const d=await r.json(); return stripThink(d.choices?.[0]?.message?.content||''); }
+      const t=(await r.text()).slice(0,200);
+      if(attempt===0&&r.status!==401&&(r.status===404||/model/i.test(t))){ failed=model; try{localStorage.removeItem('appnest_groq_chatmodel');}catch(e){} continue; }
+      throw new Error('Groq '+r.status+': '+t);
+    }
   }
   if(prov==='oai'){
     const r=await fetch('https://api.openai.com/v1/chat/completions',{method:'POST',
@@ -1430,6 +1534,10 @@ function viewSettings(){
     <label>${T('language')}</label>
     <select id="setLang">${Object.keys(LANG).map(l=>`<option value="${l}" ${l===S.lang?'selected':''}>${({he:'עברית',en:'English',ru:'Русский',es:'Español',ar:'العربية'})[l]}</option>`).join('')}</select>
   </div>
+  <div class="card"><div class="h2">📖 ${T('dict_title')}</div><p class="hint">${T('dict_hint')}</p>
+    <div class="hint" style="font-family:ui-monospace,Consolas,monospace;margin:4px 0 8px">${T('dict_ex').split('|').map(x=>`<div dir="auto" style="unicode-bidi:plaintext">${x}</div>`).join('')}</div>
+    <textarea id="dictText" rows="4" dir="auto" style="unicode-bidi:plaintext;font-family:ui-monospace,Consolas,monospace" placeholder="${esc(T('dict_ph'))}" aria-label="${esc(T('dict_title'))}">${esc(S.dict||'')}</textarea>
+    <p class="hint" id="dictCount">${dictRules().length} ${T('dict_rules')}</p></div>
   <div class="card">
     <div class="h2">${T('theme')}</div>
     <label>${T('palette')}</label>
@@ -1499,7 +1607,8 @@ function viewSettings(){
 }
 function wireSettings(){
   document.getElementById('setUser').addEventListener('input',e=>{ S.username=e.target.value; persist(); });
-  document.getElementById('setLang').addEventListener('change',e=>{ S.lang=e.target.value; persist(); go('settings'); });
+  document.getElementById('setLang').addEventListener('change',e=>{ S.lang=e.target.value; persist(); go('settings'); if(window.AppNestAssistant) AppNestAssistant.refresh(); });
+  const dictEl=document.getElementById('dictText'); if(dictEl) dictEl.addEventListener('input',()=>{ S.dict=dictEl.value.slice(0,20000); persist(); const c=document.getElementById('dictCount'); if(c) c.textContent=`${dictRules().length} ${T('dict_rules')}`; });
   document.getElementById('pal').querySelectorAll('.sw').forEach(sw=>sw.addEventListener('click',()=>{
     S.palette=sw.dataset.p; persist(); go('settings'); }));
   document.getElementById('pal').querySelectorAll('.sw').forEach(sw=>sw.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();sw.click();}}));
@@ -1529,7 +1638,7 @@ function wireSettings(){
   document.getElementById('btnDelAll').onclick=()=>confirmBox(T('delall_q')+(transcripts.some(t=>t.deviceFile)?' '+T('deleteall_external'):''),()=>{
     confirmBox(T('delall_q2'),()=>{ transcripts=[];trashItems=[];revisions={};batchQueue=[]; persistTr();persistTrash();persistRevisions();persistBatchQueue();
       S={username:'',lang:S.lang,palette:'goldblack',theme:'dark',ai:{provider:'web',keys:{},models:{},base:'',connected:{}},wantTs:false,wantSpeakers:false,micEnabled:true,deviceSaveAuto:false,deviceSaveAudio:false,readerSize:'normal',readerSpacing:'comfortable',highContrast:false,reduceMotion:false};
-      persist(); clearCurrent(); removeFolderHandle(); deviceFolderHandle=null; deviceFolderPermission='none'; go('home'); }, T('deleteall')); }, T('deleteall'));
+      persist(); clearCurrent(); try{localStorage.removeItem('appnest_asst_hist_תמלולAI');}catch(e){} removeFolderHandle(); deviceFolderHandle=null; deviceFolderPermission='none'; go('home'); }, T('deleteall')); }, T('deleteall'));
   refreshDeviceCenter();
 }
 async function diagnosticStorageEstimate(){try{return await navigator.storage?.estimate?.()||{};}catch(e){return {};}}
@@ -1547,7 +1656,7 @@ async function runHealthCheck(){
 }
 async function exportDiagnostics(){
   const est=await diagnosticStorageEstimate(),provider=S.ai.provider||'web',configured=provider==='web'||provider==='custom'?!!S.ai.base:!!S.ai.keys?.[provider];
-  const report={app:'TimlulAI',version:'1.0.41',generatedAt:new Date().toISOString(),online:navigator.onLine!==false,platform:{userAgent:navigator.userAgent,language:navigator.language,standalone:matchMedia('(display-mode: standalone)').matches||navigator.standalone===true},capabilities:{mediaRecorder:!!window.MediaRecorder,webSpeech:!!(window.SpeechRecognition||window.webkitSpeechRecognition),fileSystemAccess:'showDirectoryPicker' in window,serviceWorker:'serviceWorker' in navigator,wakeLock:'wakeLock' in navigator},configuration:{provider,providerConfigured:configured,timestamps:!!S.wantTs,speakerSeparation:!!S.wantSpeakers,highContrast:!!S.highContrast,reduceMotion:!!S.reduceMotion,deviceFolderLinked:!!deviceFolderHandle,autoDeviceSave:!!S.deviceSaveAuto,saveAudioCopy:!!S.deviceSaveAudio,storageEngine:KV.mode,keysEncrypted:keysEncrypted()},data:{transcriptCount:transcripts.length,trashCount:trashItems.length,queueCount:batchQueue.length,revisionCount:Object.values(revisions).reduce((n,x)=>n+(Array.isArray(x)?x.length:0),0),storageUsage:Number.isFinite(est.usage)?est.usage:null,storageQuota:Number.isFinite(est.quota)?est.quota:null},diagnostics:diagnosticsLog};
+  const report={app:'TimlulAI',version:'1.0.42',generatedAt:new Date().toISOString(),online:navigator.onLine!==false,platform:{userAgent:navigator.userAgent,language:navigator.language,standalone:matchMedia('(display-mode: standalone)').matches||navigator.standalone===true},capabilities:{mediaRecorder:!!window.MediaRecorder,webSpeech:!!(window.SpeechRecognition||window.webkitSpeechRecognition),fileSystemAccess:'showDirectoryPicker' in window,serviceWorker:'serviceWorker' in navigator,wakeLock:'wakeLock' in navigator},configuration:{provider,providerConfigured:configured,timestamps:!!S.wantTs,speakerSeparation:!!S.wantSpeakers,highContrast:!!S.highContrast,reduceMotion:!!S.reduceMotion,deviceFolderLinked:!!deviceFolderHandle,autoDeviceSave:!!S.deviceSaveAuto,saveAudioCopy:!!S.deviceSaveAudio,storageEngine:KV.mode,keysEncrypted:keysEncrypted()},data:{transcriptCount:transcripts.length,trashCount:trashItems.length,queueCount:batchQueue.length,revisionCount:Object.values(revisions).reduce((n,x)=>n+(Array.isArray(x)?x.length:0),0),storageUsage:Number.isFinite(est.usage)?est.usage:null,storageQuota:Number.isFinite(est.quota)?est.quota:null},diagnostics:diagnosticsLog};
   download(`timlulai-support-${new Date().toISOString().replace(/[:.]/g,'-')}.json`,JSON.stringify(report,null,2),'application/json');
 }
 function clearDiagnostics(){diagnosticsLog=[];store.del(PFX+'diagnostics');const e=document.getElementById('healthResult');if(e)e.innerHTML='';toast(T('diagnostics_cleared'));}
@@ -1649,6 +1758,7 @@ function cleanSettings(raw){
     ai:{provider:allowedProviders.includes(a.provider)?a.provider:'web',keys,models,
       base:cleanString(a.base,1000),connected,consent,
       gemModels:Array.isArray(a.gemModels)?a.gemModels.filter(x=>typeof x==='string').slice(0,500).map(x=>x.slice(0,200)):[]},
+    dict:cleanString(raw.dict,20000),
     wantTs:!!raw.wantTs,
     wantSpeakers:!!raw.wantSpeakers,
     micEnabled:raw.micEnabled!==false,
@@ -1740,7 +1850,7 @@ const PROVIDERS=[
   {id:'groq', tag:'free', name:()=>T('prov_groq'), role:'stt', key:true, keyUrl:'https://console.groq.com/keys',
     models:['whisper-large-v3-turbo','whisper-large-v3'], defModel:'whisper-large-v3-turbo'},
   {id:'claude', tag:'api', name:()=>T('prov_claude'), role:'assist', key:true, keyUrl:'https://console.anthropic.com',
-    models:['claude-haiku-4-5-20251001','claude-sonnet-4-6','claude-opus-4-8'], defModel:'claude-haiku-4-5-20251001'},
+    models:['claude-haiku-5-5','claude-sonnet-5-5','claude-opus-5-5','claude-haiku-4-5-20251001'], defModel:'claude-haiku-5-5'},
   {id:'custom', tag:'local', name:()=>T('prov_custom'), role:'stt', key:true, base:true, keyUrl:'https://lmstudio.ai'},
 ];
 function viewAI(){
@@ -1852,11 +1962,12 @@ function viewAbout(){
   </div>
   <div class="card">
     <div class="tr" style="background:transparent;border:none;padding:0">
-    <p><b>${T('version')}:</b> 1.0.41</p>
+    <p><b>${T('version')}:</b> 1.0.42</p>
       <p><b>${T('developer')}:</b> Barak Aflalo</p>
       <p><b>${T('platform')}:</b> PWA · HTML5</p>
       <p><b>${T('storage')}:</b> ${T('on_device')}</p>
       <p><b>${T('license')}:</b> © AppNest 2026</p>
+      <p class="hint">${T('credits')}: MiniSearch © Luca Ongaro (MIT)</p>
     </div>
   </div>
   <div class="card">
@@ -1877,8 +1988,183 @@ function shareApp(){ const u=location.href; if(navigator.share) navigator.share(
 /* ---------- GUIDE ---------- */
 function viewGuide(){
   const steps=['g1','g2','g3','g4','g5'];
-  return backBtn()+`<div class="h2" style="margin-bottom:10px">📘 ${T('guide')}</div>`+
+  return backBtn()+`<div class="h2" style="margin-bottom:10px">📘 ${T('guide')}</div>
+  <div class="card"><div class="h2">🪄 ${T('asst_open')}</div><p class="hint">${T('asst_hint')}</p>
+    <button class="btn gold" onclick="openAssistant()">🪄 ${T('asst_open')}</button>
+    <div class="row" style="margin-top:10px">${['get_key','whatsapp','long_file','dictionary','privacy','accuracy'].map(k=>`<button class="btn sm ghost" onclick="askAssistant('${k}')">${esc(helpLabel(k))}</button>`).join('')}</div></div>`+
     steps.map((k,i)=>`<div class="card"><div class="h2" style="color:var(--gold)">${i+1}</div><p>${T(k)}</p></div>`).join('');
+}
+
+/* ---------- TimlulAI map for the AppNest Brain (part ס״ח): many everyday ways to say each thing ----------
+   Same contract as the AppNest Assistant's localBrain: TIMLUL_LOCAL_BRAIN(msg) -> {text} | null */
+const TIMLUL_TOPICS = {
+  transcribe_file:["איך מתמללים קובץ","לתמלל קובץ אודיו","להעלות הקלטה","לתמלל הקלטה מהטלפון","לבחור קובץ","יש לי קובץ קול","איך מכניסים קובץ","תמלול של שיעור מוקלט","להפוך הקלטה לטקסט","תמלול קובץ mp3",
+    "transcribe a file","upload a recording","audio to text","расшифровать файл","аудио в текст","transcribir un archivo","audio a texto","تفريغ ملف صوتي","تحويل التسجيل إلى نص"],
+  record_live:["הקלטה חיה","לדבר והוא כותב","תמלול תוך כדי דיבור","להקליט עכשיו","הכתבה","להכתיב","להקליט את עצמי","להקליט שיעור בכיתה","להקליט פגישה","מיקרופון",
+    "record live","dictate","record a meeting","запись голоса","диктовка","grabar en vivo","dictar","تسجيل مباشر","إملاء"],
+  get_key:["גרוק","מפתח של גרוק","לחבר גרוק","ג'מיני","גמיני","איך מחברים","איך משיגים מפתח","מפתח API","מפתח חינמי","איפה מקבלים מפתח","לחבר את Groq","מפתח Groq","מפתח ג'מיני","לחבר מנוע","הוא מבקש מפתח","בלי כרטיס אשראי","להפעיל את התמלול","צריך מפתח",
+    "api key","get a free key","groq key","gemini key","ключ api","бесплатный ключ","clave api","clave gratis","مفتاح api","مفتاح مجاني"],
+  which_engine:["גרוק או ג'מיני","מה עדיף גרוק","גרוק או גמיני","מה ההבדל בין גרוק לג'מיני","איזה מנוע הכי טוב","מה ההבדל בין המנועים","Groq או Gemini","מה עדיף","איזה ספק לבחור","מנוע תמלול","מה זה Groq","מה זה Whisper",
+    "which engine is best","groq or gemini","какой движок лучше","qué motor es mejor","أي محرك أفضل"],
+  long_file:["קובץ ארוך","הקלטה של שעה","הרצאה ארוכה","קובץ גדול מדי","הקובץ גדול מ-25","שיעור של שעתיים","הוא אומר שהקובץ גדול","מגבלת גודל","קובץ כבד","25 מגה",
+    "long file","file too large","one hour recording","size limit","длинный файл","файл слишком большой","archivo largo","archivo demasiado grande","ملف طويل","الملف كبير جدا"],
+  video:["לתמלל סרטון","קובץ וידאו","לתמלל וידאו","סרטון mp4","להוציא את הקול מסרטון","תמלול של סרט","צילום וידאו מהטלפון","הרצאה מצולמת",
+    "transcribe a video","video file","extract audio from video","видео","расшифровать видео","vídeo","transcribir un video","فيديو","تفريغ فيديو"],
+  youtube:["יוטיוב","קישור מיוטיוב","סרטון ביוטיוב","לתמלל מיוטיוב","קישור לסרטון","להדביק קישור","קישור לאתר","פודקאסט מקישור",
+    "youtube","youtube link","paste a link","ютуб","ссылка","enlace de youtube","يوتيوب","رابط"],
+  whatsapp:["הודעה קולית","וואטסאפ","הקלטה מוואטסאפ","לשתף לאפליקציה","לתמלל הודעה קולית","שלחו לי הקלטה","שתף אל","להעביר הקלטה מוואטסאפ","הודעה קולית ארוכה","טלגרם",
+    "whatsapp voice note","voice message","share to the app","голосовое сообщение","ватсап","mensaje de voz","whatsapp","رسالة صوتية","واتساب"],
+  subtitles:["כתוביות","קובץ כתוביות","SRT","VTT","חותמות זמן","כתוביות לסרטון","תזמון","זמנים ליד כל משפט",
+    "subtitles","captions","timestamps","субтитры","тайм-коды","subtítulos","marcas de tiempo","ترجمة مصاحبة","طوابع زمنية"],
+  speakers:["דוברים","מי אמר מה","הפרדת דוברים","כמה אנשים מדברים","לזהות דוברים","שמות לדוברים","שיחה בין שניים","ראיון",
+    "speakers","who said what","speaker separation","interview","говорящие","кто что сказал","hablantes","quién dijo qué","المتحدثون","من قال ماذا"],
+  edit:["לערוך את התמלול","לתקן טעויות בטקסט","חיפוש והחלפה","להחליף מילה","סימניות","לחזור למקום שעצרתי","לשנות את הטקסט","עריכה",
+    "edit the transcript","find and replace","bookmark","редактировать","найти и заменить","editar","buscar y reemplazar","تحرير النص","بحث واستبدال"],
+  dictionary:["מילון תיקונים","שם שתמיד יוצא לא נכון","הוא כותב את השם שלי לא נכון","מילה שתמיד טועה","תיקון אוטומטי","ללמד אותו מילים","מונחים מקצועיים","שמות של אנשים",
+    "correction dictionary","always gets a name wrong","custom words","словарь исправлений","diccionario de correcciones","قاموس التصحيح"],
+  export:["לייצא","להוריד את התמלול","לשמור כקובץ","לשלוח את הטקסט","להעתיק את הטקסט","לשתף את התמלול","קובץ טקסט","וורד","לשלוח במייל",
+    "export","download the transcript","copy the text","share the text","экспорт","скачать текст","exportar","descargar","تصدير","تنزيل النص"],
+  backup:["מגבים","לגבות את הכל","גיבוי של כל התמלולים","גיבוי","לגבות","טלפון חדש","להעביר לטלפון אחר","לשחזר מגיבוי","לא לאבד את התמלולים","החלפתי מכשיר","להעביר למחשב",
+    "backup","restore","new phone","резервная копия","новый телефон","copia de seguridad","teléfono nuevo","نسخ احتياطي","هاتف جديد"],
+  trash:["סל מחזור","מחקתי בטעות","נמחק לי תמלול","להחזיר תמלול","ביטול מחיקה","איפה מה שמחקתי","תמלול נעלם",
+    "recycle bin","deleted by mistake","restore deleted","корзина","удалил случайно","papelera","borré sin querer","سلة المحذوفات","حذفت بالخطأ"],
+  privacy:["מי יכול לראות","מה שהקלטתי נשאר אצלי","מישהו רואה את ההקלטות","פרטיות","איפה נשמרים התמלולים","האם זה עולה לענן","מי רואה את ההקלטות","שרת","האם המידע נשלח","בטוח","אבטחה","הקלטות רגישות",
+    "privacy","where are my transcripts stored","is it safe","who can see","конфиденциальность","безопасно","privacidad","es seguro","الخصوصية","آمن"],
+  accuracy:["התמלול לא מדויק","יש הרבה טעויות","הוא לא מבין עברית","מילים לא נכונות","לשפר את הדיוק","תמלול גרוע","לא מזהה מה אמרתי","איכות התמלול",
+    "not accurate","many mistakes","improve accuracy","неточно","много ошибок","no es preciso","muchos errores","غير دقيق","أخطاء كثيرة"],
+  language:["שפה","להחליף שפה","תמלול באנגלית","תמלול בערבית","תמלול ברוסית","שפת המקור","שפת הממשק","לתמלל שפה אחרת",
+    "language","change language","transcribe english","язык","сменить язык","idioma","cambiar idioma","اللغة","تغيير اللغة"],
+  queue:["עשרה שיעורים","כמה שיעורים לתמלל","הרבה הקלטות","עשר הקלטות","כמה הקלטות בבת אחת","כמה קבצים ביחד","הרבה קבצים","תור קבצים","לתמלל כמה הקלטות","כל השיעורים בבת אחת","רשימה של קבצים",
+    "many files","batch","queue","несколько файлов","очередь","varios archivos","cola","ملفات كثيرة","قائمة انتظار"],
+  mic:["המיקרופון לא עובד","אין קול","הרשאת מיקרופון","לא שומע אותי","ההקלטה ריקה","חסום מיקרופון","לא מקליט",
+    "microphone not working","mic permission","микрофон не работает","el micrófono no funciona","الميكروفون لا يعمل"],
+  cost:["כמה זה עולה","האם זה בחינם","תשלום","צריך לשלם","מנוי","זה עולה כסף","חינם לגמרי",
+    "how much does it cost","is it free","pay","сколько стоит","бесплатно","cuánto cuesta","es gratis","كم التكلفة","مجاني"],
+  offline:["בלי אינטרנט","אופליין","בלי רשת","מצב טיסה","בלי קליטה","עובד בלי חיבור",
+    "offline","without internet","без интернета","sin internet","بدون إنترنت"],
+  summary:["לקבל סיכום","סיכום","תסכם לי","לתרגם לאנגלית","מתרגמים את התמלול","תרגום של התמלול","לסכם","סיכום של השיעור","לתרגם","תרגום","לשפר פיסוק","נקודות עיקריות","לסכם הרצאה","בינה מלאכותית על הטקסט",
+    "summarize","translate","key points","кратко","перевести","resumir","traducir","تلخيص","ترجمة"],
+  install:["להתקין","מסך הבית","להוסיף למסך הבית","אפליקציה בטלפון","אייקון","להוריד את האפליקציה",
+    "install","home screen","add to home screen","установить","instalar","pantalla de inicio","تثبيت","الشاشة الرئيسية"],
+  theme:["צבע","ערכת צבעים","מצב כהה","מצב בהיר","עיצוב","טקסט גדול","ניגודיות",
+    "theme","dark mode","light mode","bigger text","тема","тёмный режим","tema","modo oscuro","السمة","الوضع الداكن"]
+};
+const TIMLUL_ANSWERS = {
+  transcribe_file:{go:'new',he:'במסך 🎙️ תמלול חדש: בחר את שפת המקור, לחץ "בחר קובץ" ובחר אודיו או וידאו מהטלפון או מהמחשב, ואז ▶ תמלל. צריך מנוע עם מפתח — Groq חינמי ובלי כרטיס אשראי.',
+    en:'In 🎙️ New transcription: choose the source language, tap "Choose file", pick audio or video from your phone or computer, then ▶ Transcribe. You need an engine with a key — Groq is free and needs no credit card.'},
+  record_live:{go:'new',he:'במסך תמלול חדש יש שתי דרכים: "הקלטה חיה" כותבת תוך כדי דיבור, בחינם ובלי מפתח (דרך זיהוי הדיבור של הדפדפן). "הקלטה לקובץ" מקליטה ואז מתמללת עם המנוע שבחרת — מדויק יותר בעברית.',
+    en:'New transcription offers two ways: "Live recording" writes as you speak, free and without a key (the browser\'s speech recognition). "Record to file" records first and then transcribes with your engine — more accurate.'},
+  get_key:{go:'ai',he:'הכי קל: Groq — חינם, בלי כרטיס אשראי, רק מייל. נכנסים ל-console.groq.com/keys, יוצרים מפתח, ומדביקים במסך 🤖 מנוע → Groq → שמור → בדוק חיבור. אפשר גם מפתח Gemini חינמי מ-aistudio.google.com.',
+    en:'Easiest: Groq — free, no credit card, just an email. Go to console.groq.com/keys, create a key, and paste it in 🤖 Engine → Groq → Save → Test. A free Gemini key from aistudio.google.com also works.'},
+  which_engine:{go:'ai',he:'Groq — חינם ומהיר (Whisper); וידאו וקבצים ארוכים מוכנים במכשיר ומחולקים לבד. Gemini — חינם עם מכסה יומית, מקבל וידאו וקבצים ארוכים ישירות, והכי טוב להפרדת דוברים. OpenAI — בתשלום. מיקרופון חי — בלי מפתח, רק תוך כדי דיבור.',
+    en:'Groq — free and fast (Whisper); video and long files are prepared on the device and split automatically. Gemini — free with a daily quota, takes video and long files directly, best for speaker separation. OpenAI — paid. Live mic — no key, only while speaking.'},
+  long_file:{he:'עם Gemini קבצים ארוכים נשלחים כמו שהם (עד 500MB). עם Groq או OpenAI האפליקציה מכינה את האודיו במכשיר ומתמללת בחלקים של 10 דקות — עד 60 דקות לקובץ. כדאי שהמסך יישאר דלוק עד הסוף.',
+    en:'With Gemini, long files are sent as they are (up to 500MB). With Groq or OpenAI the app prepares the audio on the device and transcribes it in 10-minute parts — up to 60 minutes per file. Keep the screen on until it finishes.'},
+  video:{go:'new',he:'אפשר לבחור קובץ וידאו (mp4, mov ועוד). עם Gemini הוא נשלח ישירות; עם Groq או OpenAI רק האודיו מחולץ במכשיר ונשלח — קטן ומהיר יותר.',
+    en:'You can pick a video file (mp4, mov and more). Gemini receives it directly; with Groq or OpenAI only the audio is extracted on the device and sent — smaller and faster.'},
+  youtube:{he:'קישור רגיל של YouTube הוא דף ולא קובץ אודיו, ולכן אי אפשר לתמלל אותו ישירות. אפשר להדביק במסך תמלול חדש קישור ישיר לקובץ מדיה (mp3/mp4), או לבחור קובץ שמותר לך להשתמש בו.',
+    en:'A regular YouTube link is a page, not an audio file, so it can\'t be transcribed directly. In New transcription you can paste a direct media link (mp3/mp4), or pick a file you are allowed to use.'},
+  whatsapp:{he:'באנדרואיד, אחרי שהתקנת את תמלולAI למסך הבית: בוואטסאפ לוחצים לחיצה ארוכה על ההודעה הקולית → שתף → תמלולAI. הקובץ נפתח מוכן לתמלול. אפשר גם לבחור אותו מ"בחר קובץ".',
+    en:'On Android, after installing TimlulAI to the home screen: in WhatsApp long-press the voice message → Share → TimlulAI. It opens ready to transcribe. You can also pick it with "Choose file".'},
+  subtitles:{go:'new',he:'לפני התמלול בחר "כתוביות עם חותמות זמן". אחרי התמלול: ייצוא SRT או VTT. עובד ב-Gemini, ב-Groq וב-OpenAI (whisper-1).',
+    en:'Before transcribing choose "Subtitles with timestamps". Afterwards export SRT or VTT. Works with Gemini, Groq and OpenAI (whisper-1).'},
+  speakers:{go:'new',he:'סמן "הפרדת דוברים" לפני התמלול (הכי טוב ב-Gemini). אחר כך אפשר לשנות שמות דוברים, לפצל ולמזג מקטעים ולייצא עם התוויות. הזיהוי האוטומטי לא תמיד מדויק — תמיד אפשר לתקן ידנית.',
+    en:'Tick "Speaker separation" before transcribing (best with Gemini). Then rename speakers, split and merge segments, and export with labels. Automatic detection is not always right — you can always fix it by hand.'},
+  edit:{go:'mine',he:'פתח תמלול ובחר 🛠️ כלי עריכה: חיפוש והחלפה, ניקוי רווחים, סימניות וחזרה למקום הקריאה. גרסאות קודמות נשמרות לבד.',
+    en:'Open a transcript and use 🛠️ Editor tools: find & replace, whitespace cleanup, bookmarks and reading position. Previous versions are kept automatically.'},
+  dictionary:{go:'settings',he:'מילון התיקונים מתקן לבד מילים שהתמלול טועה בהן תמיד (שמות, מונחים). בהגדרות → מילון תיקונים, שורה לכל תיקון: מילה שגויה => מילה נכונה. מוחל על כל תמלול חדש, ואפשר להחיל גם על ישן מכלי העריכה.',
+    en:'The correction dictionary fixes words the transcription always gets wrong (names, terms). Settings → Correction dictionary, one rule per line: wrong => right. Applied to every new transcript; apply to old ones from the editor tools.'},
+  export:{go:'mine',he:'בתוך תמלול: 📋 העתק, 📤 שתף, או ייצוא TXT / Markdown / כתוביות SRT-VTT. ב"התמלולים שלי" אפשר לסמן כמה ולייצא יחד.',
+    en:'Inside a transcript: 📋 Copy, 📤 Share, or export TXT / Markdown / SRT-VTT subtitles. In "My transcripts" you can select several and export together.'},
+  backup:{go:'settings',he:'בהגדרות → גיבוי. "גיבוי בטוח" בלי מפתחות ה-API; "גיבוי מלא" כולל אותם — לשמור במקום פרטי. בטלפון חדש: מתקינים, ובהגדרות → שחזור בוחרים את קובץ הגיבוי.',
+    en:'Settings → Backup. "Safe backup" has no API keys; "Full backup" includes them — keep it private. On a new phone: install, then Settings → Restore and pick the backup file.'},
+  trash:{go:'mine',he:'תמלול שנמחק עובר לסל המחזור. ב"התמלולים שלי" → סל מחזור → שחזר.',
+    en:'Deleted transcripts go to the recycle bin. "My transcripts" → Recycle bin → Restore.'},
+  privacy:{he:'התמלולים נשמרים רק במכשיר שלך — אין חשבון ואין שרת של AppNest. האודיו נשלח רק כשאתה לוחץ "תמלל", ישירות לספק שבחרת. מפתחות ה-API שמורים במכשיר מוצפנים.',
+    en:'Transcripts are stored only on your device — no account, no AppNest server. Audio is sent only when you tap Transcribe, directly to the provider you chose. API keys are stored on the device, encrypted.'},
+  accuracy:{go:'settings',he:'כדי לשפר דיוק: בחר נכון את שפת המקור (לא "אוטומטי"), הקלט קרוב למיקרופון ובלי רעש רקע, נסה מנוע אחר, והוסף שמות ומונחים חוזרים למילון התיקונים. תמלול אוטומטי תמיד צריך הגהה.',
+    en:'To improve accuracy: choose the right source language (not "auto"), record close to the mic without background noise, try another engine, and add recurring names and terms to the correction dictionary. Automatic transcripts always need proofreading.'},
+  language:{he:'שפת התמלול נבחרת בכל תמלול חדש ("שפת המקור"). שפת הממשק משתנה בהגדרות → שפה.',
+    en:'The transcription language is chosen for each new transcript ("Source language"). The interface language is in Settings → Language.'},
+  queue:{go:'new',he:'במסך תמלול חדש → "תור קבצים": בוחרים כמה קבצים יחד והאפליקציה מתמללת אחד-אחד ושומרת כל אחד בספרייה. אפשר לעצור ולנסות שוב קבצים שנכשלו.',
+    en:'New transcription → "File queue": pick several files and the app transcribes them one by one into your library. You can stop and retry failed files.'},
+  mic:{go:'settings',he:'אם המיקרופון לא עובד: בדוק שאישרת הרשאת מיקרופון (הגדרות הטלפון → אפליקציות → Chrome → הרשאות), ושהמתג "מיקרופון באפליקציה" בהגדרות דלוק. בהגדרות → הרשאות ואחסון יש בדיקה.',
+    en:'If the mic doesn\'t work: allow microphone permission (phone settings → Apps → Chrome → Permissions) and make sure "Microphone in app" is on in Settings. Settings → Permissions & storage has a check.'},
+  cost:{he:'האפליקציה חינמית. התמלול נעשה אצל ספק שאתה בוחר, עם מפתח משלך: Groq ו-Gemini חינמיים (עם מגבלות שימוש) ובלי כרטיס אשראי; OpenAI בתשלום. AppNest לא גובה כלום ולא רואה את המפתח.',
+    en:'The app is free. Transcription runs at a provider you choose with your own key: Groq and Gemini are free (with usage limits) and need no credit card; OpenAI is paid. AppNest charges nothing and never sees your key.'},
+  offline:{he:'בלי אינטרנט אפשר לפתוח, לקרוא, לערוך ולייצא תמלולים שכבר שמורים. תמלול חדש צריך חיבור, כי הוא נעשה אצל הספק.',
+    en:'Offline you can open, read, edit and export saved transcripts. A new transcription needs a connection, because it runs at the provider.'},
+  summary:{he:'בתוך תמלול יש כלי בינה: סיכום, תרגום ושיפור פיסוק. הם משתמשים במפתח Gemini, OpenAI או Claude. התמלול המקורי לא נמחק.',
+    en:'Inside a transcript there are AI tools: summarize, translate and fix punctuation. They use a Gemini, OpenAI or Claude key. The original transcript is kept.'},
+  install:{he:'בכרום באנדרואיד: תפריט ⋮ → "התקן אפליקציה" או "הוסף למסך הבית". אחרי ההתקנה היא נפתחת כמו אפליקציה ומופיעה ב"שתף" של וואטסאפ.',
+    en:'In Chrome on Android: menu ⋮ → "Install app" or "Add to home screen". Once installed it opens like an app and appears in WhatsApp\'s Share menu.'},
+  theme:{go:'settings',he:'בהגדרות → עיצוב: 5 ערכות צבע ומצב יום/לילה, וגם ניגודיות גבוהה וגודל טקסט.',
+    en:'Settings → Theme: 5 color palettes and day/night mode, plus high contrast and text size.'}
+};
+const TIMLUL_LABELS = {
+  transcribe_file:{he:'איך מתמללים קובץ?',en:'How do I transcribe a file?'}, record_live:{he:'הקלטה חיה',en:'Live recording'},
+  get_key:{he:'איך משיגים מפתח חינמי?',en:'How do I get a free key?'}, which_engine:{he:'איזה מנוע לבחור?',en:'Which engine?'},
+  long_file:{he:'קובץ ארוך או גדול',en:'Long or large file'}, video:{he:'תמלול וידאו',en:'Transcribe a video'},
+  youtube:{he:'קישור מיוטיוב',en:'YouTube link'}, whatsapp:{he:'הודעה קולית מוואטסאפ',en:'WhatsApp voice note'},
+  subtitles:{he:'כתוביות',en:'Subtitles'}, speakers:{he:'דוברים',en:'Speakers'}, edit:{he:'עריכת תמלול',en:'Editing'},
+  dictionary:{he:'מילון תיקונים',en:'Correction dictionary'}, export:{he:'ייצוא ושיתוף',en:'Export & share'},
+  backup:{he:'גיבוי וטלפון חדש',en:'Backup & new phone'}, trash:{he:'מחקתי בטעות',en:'Deleted by mistake'},
+  privacy:{he:'פרטיות',en:'Privacy'}, accuracy:{he:'התמלול לא מדויק',en:'Not accurate'}, language:{he:'שפה',en:'Language'},
+  queue:{he:'הרבה קבצים ביחד',en:'Many files'}, mic:{he:'המיקרופון לא עובד',en:'Mic not working'},
+  cost:{he:'כמה זה עולה?',en:'Does it cost?'}, offline:{he:'בלי אינטרנט',en:'Offline'}, summary:{he:'סיכום ותרגום',en:'Summary & translation'},
+  install:{he:'התקנה בטלפון',en:'Install'}, theme:{he:'עיצוב',en:'Theme'}
+};
+let timlulBrain=null;
+function timlulBrainGet(){ if(!timlulBrain&&window.AppNestBrain) timlulBrain=AppNestBrain.create(TIMLUL_TOPICS); return timlulBrain; }
+function helpText(k){ const a=TIMLUL_ANSWERS[k]; return a?(a[S.lang]||a.en||a.he):''; }
+function helpLabel(k){ const a=TIMLUL_LABELS[k]; return a?(a[S.lang]||a.en||a.he):k; }
+window.TIMLUL_LOCAL_BRAIN=function(msg){ const b=timlulBrainGet(); const m=b&&b.match(msg); return m&&m.sure?{text:helpText(m.topic),topic:m.topic}:null; };
+
+/* ---------- AppNest Assistant (engine v3, same file in every app) — the TimlulAI map (part ט׳-ב / ס״ח) ---------- */
+const TIMLUL_SCREENS={home:{he:'בית',en:'Home'},new:{he:'תמלול חדש',en:'New transcription'},mine:{he:'התמלולים שלי',en:'My transcripts'},ai:{he:'מנוע תמלול',en:'Transcription engine'},settings:{he:'הגדרות',en:'Settings'},guide:{he:'מדריך ושאלות',en:'Guide & help'},about:{he:'אודות',en:'About'}};
+function screenTitle(id){ const t=TIMLUL_SCREENS[id]; return t?(t[S.lang]||t.en||t.he):id; }
+let lastAsstMsg='';
+function timlulLocalBrain(msg,ctx){
+  lastAsstMsg=msg; const b=timlulBrainGet(), m=b&&b.match(msg);
+  if(m&&m.sure){ const a=TIMLUL_ANSWERS[m.topic]||{}, out={text:helpText(m.topic)}; if(a.go&&a.go!==screen) out.actions=[{action:'navigate',target:screenTitle(a.go)}]; return out; }
+  if(ctx&&ctx.noAI){ const sug=((m&&m.ranked)||[]).map(r=>r[0]).filter(k=>TIMLUL_ANSWERS[k]).slice(0,3), list=sug.length?sug:['get_key','transcribe_file','privacy'];
+    return {text:sug.length?T('ask_unsure'):T('ask_nomatch_ai'),chips:list.map(k=>({label:helpLabel(k),value:helpLabel(k),send:true}))}; }
+  return null;
+}
+window.APPNEST_ASSISTANT_CONFIG={
+  appName:'תמלולAI',
+  lang:()=>S.lang,
+  get appDescription(){ return 'תמלולAI היא אפליקציית PWA לתמלול אודיו ווידאו לטקסט. הנתונים נשמרים רק במכשיר, והמשתמש מביא מפתח AI משלו (BYOK). עובדות על האפליקציה — התבסס רק עליהן ואל תמציא תכונות:\n'+Object.keys(TIMLUL_ANSWERS).map(k=>'- '+TIMLUL_ANSWERS[k].he).join('\n'); },
+  get tabs(){ return Object.keys(TIMLUL_SCREENS).map(id=>({name:screenTitle(id),screen:id})); },
+  get fields(){ return [{name:'transcript',label:T('result'),selector:'#resText'},{name:'dictionary',label:T('dict_title'),selector:'#dictText'}]; },
+  navigate:id=>go(id),
+  readAiConfig:()=>{ const p=chatProvider(); return p?{provider:p}:null; },
+  callAI:async prompt=>{ const p=chatProvider();
+    if(!(S.ai.consent&&S.ai.consent[p])){ const q=lastAsstMsg; if(window.AppNestAssistant) AppNestAssistant.close();
+      ensureProviderConsent(p,'text',()=>{ if(q&&window.AppNestAssistant) AppNestAssistant.ask(q); }); throw new Error(T('asst_consent')); }
+    return callChat(p,prompt); },
+  readState:()=>`מסך: ${screenTitle(screen)} · מנוע תמלול: ${S.ai.provider} · מפתחות מחוברים: ${Object.keys(S.ai.keys||{}).filter(k=>S.ai.keys[k]).join(', ')||'אין'} · תמלולים בספרייה: ${transcripts.length}`,
+  localBrain:(msg,ctx)=>timlulLocalBrain(msg,ctx),
+  welcome:()=>T('asst_welcome'),
+  suggestions:()=>['get_key','whatsapp','long_file','privacy'].map(k=>({label:helpLabel(k),value:helpLabel(k),send:true})),
+  ui:{noFab:true,panelBottom:'16px'},
+  onToggle:()=>syncHistory()
+};
+function loadAssistant(){ if(document.getElementById('asstScript')) return; const sc=document.createElement('script'); sc.id='asstScript'; sc.src='appnest-assistant.js'; sc.onerror=()=>logDiagnostic('assistant_load_failed'); document.body.appendChild(sc); }
+function openAssistant(){ if(window.AppNestAssistant) AppNestAssistant.toggle(); else toast(T('asst_unavailable')); }
+function askAssistant(k){ if(window.AppNestAssistant) AppNestAssistant.ask(helpLabel(k)); else toast(T('asst_unavailable')); }
+
+/* ---------- share target: audio shared from WhatsApp & co. (part מ״ב §6: share cache survives updates) ---------- */
+async function receiveSharedMedia(){
+  if(!/[?&]shared=1(&|$)/.test(location.search)) return;
+  try{ history.replaceState(history.state,'',location.pathname); }catch(e){}
+  if(!('caches' in window)) return;
+  try{ const c=await caches.open('timlulai-share'), key=new URL('__shared_media',location.href).href, r=await c.match(key);
+    if(!r){ toast(T('share_none')); return; }
+    const blob=await r.blob(), name=decodeURIComponent(r.headers.get('X-File-Name')||'shared-audio'); await c.delete(key);
+    const file=new File([blob],name,{type:blob.type||r.headers.get('Content-Type')||''});
+    go('new'); pickedFile=file; inspectPickedFile(file,document.getElementById('fileInfo')); toast(T('share_received'));
+  }catch(e){ logDiagnostic('share_receive_failed',e); }
 }
 
 /* ---------- onboarding ---------- */
@@ -1906,6 +2192,7 @@ function overlayOpen(){ const r=document.getElementById('modalRoot'); return !!(
 function syncHistory(){ try{ const need=!backExitArm; if(need&&!backGuard){ history.pushState({tai:1},''); backGuard=true; } }catch(e){} }
 window.addEventListener('popstate',function(){
   backGuard=false;
+  if(window.AppNestAssistant&&AppNestAssistant.isOpen()){ AppNestAssistant.close(); syncHistory(); return; }
   if(overlayOpen()){ closeModal(); syncHistory(); return; }
   if(screen!=='home'){ go('home'); return; }            // go() -> render() -> syncHistory()
   toast(T('pressAgainExit'));
@@ -1917,6 +2204,8 @@ window.addEventListener('popstate',function(){
 render();
 onboarding();
 if(KV.decryptFailed) setTimeout(()=>toast(T('keys_reenter')),900);
+receiveSharedMedia();
+loadAssistant();
 readFolderHandle().then(async h=>{deviceFolderHandle=h;if(h)deviceFolderPermission=await folderPermission(h,false);if(screen==='settings')refreshDeviceCenter();});
 window.addEventListener('beforeunload',e=>{ if(current&&current.dirty&&current.text){e.preventDefault();e.returnValue='';} });
 window.addEventListener('online',()=>{refreshDeviceCenter();refreshAppNotice();refreshOfflineNotice();});
@@ -1937,6 +2226,8 @@ if('serviceWorker' in navigator){ const regSW=()=>{
     navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloadingForUpdate)return;reloadingForUpdate=true;location.reload();});
   }).catch(()=>{}); }; if(document.readyState==='complete') regSW(); else window.addEventListener('load',regSW); }
 </script>
+<script src="minisearch.min.js"></script>
+<script src="appnest-brain.js"></script>
 <script>
 /* TimlulAI storage loader — hydrate the IndexedDB cache (one-time safe migration from localStorage),
    decrypt the API keys, then start the app. Falls back to localStorage when IndexedDB is unavailable. */
